@@ -1,0 +1,17 @@
+# ROS 2 generated files
+**/build/
+**/install/
+**/log/
+
+# React
+**/node_modules/
+**/dist/
+
+# Python
+**/__pycache__/
+*.pyc
+.venv/
+
+# IDE
+.vscode/
+.idea/

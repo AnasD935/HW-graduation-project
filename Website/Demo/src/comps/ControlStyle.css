@@ -1,0 +1,164 @@
+.control-panel {
+  width: 100%;
+  max-width: 360px;
+  padding: 24px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #222222;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  text-align: center;
+}
+
+.control-panel h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.control-description {
+  margin: 0 0 24px;
+  color: #777777;
+  font-size: 14px;
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  grid-template-rows: repeat(3, 64px);
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+}
+
+.control-button {
+  width: 64px;
+  height: 64px;
+  border: none;
+  border-radius: 14px;
+  background: #39864B;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.control-button:hover {
+  background: #2d6d3c;
+  transform: scale(1.05);
+}
+
+.control-button:active {
+  transform: scale(0.95);
+}
+
+.stop-button {
+  grid-column: 2;
+  grid-row: 2;
+  background: #dc3545;
+  font-size: 22px;
+}
+
+.stop-button:hover {
+  background: #b02a37;
+}
+
+.top-left {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.top {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.top-right {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.middle-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.middle-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.bottom-left {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.bottom {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.bottom-right {
+  grid-column: 3;
+  grid-row: 3;
+}
+
+
+/* ==================== Wheel Control ==================== */
+
+.wheel-control,
+.arm-control {
+    margin-top: 30px;
+}
+
+.wheel-control h3,
+.arm-control h3 {
+    color: #39864B;
+    margin-bottom: 20px;
+}
+
+.strafe-controls {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 25px;
+    flex-wrap: wrap;
+}
+
+.strafe-controls button {
+    padding: 12px 20px;
+}
+
+/* ==================== Arm Control ==================== */
+
+.arm-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.arm-buttons button {
+    padding: 12px 25px;
+}
+
+.arm-up {
+    background-color: #39864B;
+    color: white;
+}
+
+.arm-down {
+    background-color: #39864B;
+    color: white;
+}
+
+.arm-stop {
+    background-color: #d9534f;
+    color: white;
+}
+
+/* ==================== Disabled Buttons ==================== */
+
+.control-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

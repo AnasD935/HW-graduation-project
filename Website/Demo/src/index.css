@@ -1,0 +1,43 @@
+
+:root {
+  font-family: Arial, sans-serif;
+  color: #1e293b;
+  background: #f8faf9;
+
+  --primary: #39864B;
+  --text: #1e293b;
+  --border: #e5e7eb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+#root {
+  width: 80%;
+  min-height: 100vh;
+  margin-inline: auto;
+  background: white;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
