@@ -3,13 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import * as ROSLIB from "roslib";
 import "./ControlStyle.css";
 
-const directions = [
-  { label: "↑", command: "forward", className: "top" },
-  { label: "←", command: "left", className: "middle-left" },
-  { label: "→", command: "right", className: "middle-right" },
-  { label: "↓", command: "backward", className: "bottom" },
-];
-
 export default function Control() {
   const rosRef = useRef(null);
   const topicRef = useRef(null);
@@ -125,53 +118,81 @@ export default function Control() {
 
         <div className="control-grid">
 
-          {directions.map((direction) => (
-            <button
-              key={direction.command}
-              type="button"
-              className={`control-button ${direction.className}`}
-              onClick={() => handleCommand(direction.command)}
-              disabled={!connected}
-              aria-label={direction.command}
-              title={direction.command}
-            >
-              {direction.label}
-            </button>
-          ))}
+          {/* Forward */}
+          <button
+            type="button"
+            className="control-button top"
+            onClick={() => handleCommand("forward")}
+            disabled={!connected}
+            title="Forward"
+          >
+            ↑
+          </button>
 
+          {/* Turn Left */}
+          <button
+            type="button"
+            className="control-button turn-left"
+            onClick={() => handleCommand("left")}
+            disabled={!connected}
+            title="Turn Left"
+          >
+            ↶
+          </button>
+
+          {/* Stop */}
           <button
             type="button"
             className="control-button stop-button"
             onClick={() => handleCommand("stop")}
             disabled={!connected}
-            aria-label="Stop wheels"
-            title="Stop wheels"
+            title="Stop Wheels"
           >
             ■
           </button>
 
-        </div>
-
-        {/* Sideways movement */}
-
-        <div className="strafe-controls">
-
+          {/* Turn Right */}
           <button
             type="button"
-            className="control-button"
-            onClick={() => handleCommand("strafe_left")}
+            className="control-button turn-right"
+            onClick={() => handleCommand("right")}
             disabled={!connected}
+            title="Turn Right"
           >
-            ↖ 
+            ↷
           </button>
 
+          {/* Strafe Left */}
           <button
             type="button"
-            className="control-button"
+            className="control-button middle-left"
+            onClick={() => handleCommand("strafe_left")}
+            disabled={!connected}
+            title="Strafe Left"
+          >
+            ←
+          </button>
+
+          {/* Backward */}
+          <button
+            type="button"
+            className="control-button bottom"
+            onClick={() => handleCommand("backward")}
+            disabled={!connected}
+            title="Backward"
+          >
+            ↓
+          </button>
+
+          {/* Strafe Right */}
+          <button
+            type="button"
+            className="control-button middle-right"
             onClick={() => handleCommand("strafe_right")}
             disabled={!connected}
+            title="Strafe Right"
           >
-            ↗
+            →
           </button>
 
         </div>
@@ -199,8 +220,9 @@ export default function Control() {
             className="control-button arm-up"
             onClick={() => handleCommand("arm_up")}
             disabled={!connected}
+            title="Arm Up"
           >
-            ↑ 
+            ↑
           </button>
 
           <button
@@ -208,15 +230,17 @@ export default function Control() {
             className="control-button arm-down"
             onClick={() => handleCommand("arm_down")}
             disabled={!connected}
+            title="Arm Down"
           >
-            ↓ 
+            ↓
           </button>
 
           <button
             type="button"
-            className="control-button stop-button"
+            className="control-button arm-stop"
             onClick={() => handleCommand("arm_stop")}
             disabled={!connected}
+            title="Stop Arm"
           >
             ■
           </button>

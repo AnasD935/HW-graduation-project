@@ -49,7 +49,7 @@ const int RR_EN  = 33;
 
 int FL_SPEED = 255;
 int FR_SPEED = 255;
-int RL_SPEED = 180;
+int RL_SPEED = 250;
 int RR_SPEED = 240;
 
 String currentCommand = "stop";
@@ -138,18 +138,18 @@ void turnRight() {
 
   setMotor(frontLeft, -1, FL_SPEED);
   setMotor(frontRight, -1, FR_SPEED);
-  setMotor(rearLeft, 1, RL_SPEED);
+  setMotor(rearLeft, -1, RL_SPEED);
   setMotor(rearRight, 1, RR_SPEED);
 
   currentCommand = "right";
 }
 
-void strafeLeft() {
+void strafeLeft(){
 
   setMotor(frontLeft, -1, FL_SPEED);
   setMotor(frontRight, -1, FR_SPEED);
-  setMotor(rearLeft, -1, RL_SPEED);
-  setMotor(rearRight, -1, RR_SPEED);
+  setMotor(rearLeft, 1, RL_SPEED);
+  setMotor(rearRight,-1, RR_SPEED);
 
   currentCommand = "strafe_left";
 }
@@ -157,8 +157,8 @@ void strafeLeft() {
 void strafeRight() {
 
   setMotor(frontLeft, 1, FL_SPEED);
-  setMotor(frontRight, 1, FR_SPEED);
-  setMotor(rearLeft, 1, RL_SPEED);
+  setMotor(frontRight, 1, FR_SPEED); // Reversed
+  setMotor(rearLeft, -1, RL_SPEED);
   setMotor(rearRight, 1, RR_SPEED);
 
   currentCommand = "strafe_right";

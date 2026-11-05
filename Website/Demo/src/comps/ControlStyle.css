@@ -1,3 +1,6 @@
+
+/* ==================== Control Panel ==================== */
+
 .control-panel {
   width: 100%;
   max-width: 360px;
@@ -21,6 +24,21 @@
   font-size: 14px;
 }
 
+/* ==================== Wheel Control ==================== */
+
+.wheel-control,
+.arm-control {
+  margin-top: 30px;
+}
+
+.wheel-control h3,
+.arm-control h3 {
+  color: #39864B;
+  margin-bottom: 20px;
+}
+
+/* ==================== Movement Grid ==================== */
+
 .control-grid {
   display: grid;
   grid-template-columns: repeat(3, 64px);
@@ -28,6 +46,7 @@
   gap: 10px;
   justify-content: center;
   align-items: center;
+  margin: 20px auto;
 }
 
 .control-button {
@@ -47,118 +66,114 @@
   transform: scale(1.05);
 }
 
-.control-button:active {
-  transform: scale(0.95);
+/* Forward */
+.control-grid .top {
+  grid-column: 2;
+  grid-row: 1;
 }
 
-.stop-button {
+/* Turn left and right */
+.control-grid .turn-left {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.control-grid .turn-right {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+/* Sideways movement */
+.control-grid .middle-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.control-grid .middle-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+/* Backward */
+.control-grid .bottom {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+/* Stop */
+.control-grid .stop-button {
   grid-column: 2;
   grid-row: 2;
   background: #dc3545;
   font-size: 22px;
 }
 
-.stop-button:hover {
+.control-grid .stop-button:hover {
   background: #b02a37;
 }
 
-.top-left {
-  grid-column: 1;
-  grid-row: 1;
-}
+/* ==================== Command Status ==================== */
 
-.top {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.top-right {
-  grid-column: 3;
-  grid-row: 1;
-}
-
-.middle-left {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.middle-right {
-  grid-column: 3;
-  grid-row: 2;
-}
-
-.bottom-left {
-  grid-column: 1;
-  grid-row: 3;
-}
-
-.bottom {
-  grid-column: 2;
-  grid-row: 3;
-}
-
-.bottom-right {
-  grid-column: 3;
-  grid-row: 3;
-}
-
-
-/* ==================== Wheel Control ==================== */
-
-.wheel-control,
-.arm-control {
-    margin-top: 30px;
-}
-
-.wheel-control h3,
-.arm-control h3 {
-    color: #39864B;
-    margin-bottom: 20px;
-}
-
-.strafe-controls {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    margin-top: 25px;
-    flex-wrap: wrap;
-}
-
-.strafe-controls button {
-    padding: 12px 20px;
+.control-current {
+  margin-top: 15px;
+  color: #555555;
+  font-size: 14px;
 }
 
 /* ==================== Arm Control ==================== */
 
 .arm-buttons {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    flex-wrap: wrap;
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
 }
 
 .arm-buttons button {
-    padding: 12px 25px;
+  padding: 12px 25px;
 }
 
-.arm-up {
-    background-color: #39864B;
-    color: white;
-}
-
+.arm-up,
 .arm-down {
-    background-color: #39864B;
-    color: white;
+  background-color: #39864B;
+  color: white;
 }
 
 .arm-stop {
-    background-color: #d9534f;
-    color: white;
+  grid-column: 2;
+  grid-row: 2;
+  background: #dc3545;
+  font-size: 22px;
+}
+
+.arm-stop:hover {
+  background: #b02a37;
+}
+
+/* ==================== ROS Status ==================== */
+
+.ros-status {
+  margin: 15px 0;
+  font-size: 14px;
+  font-weight: bold;
+  color: #39864B;
+}
+
+/* ==================== Error Message ==================== */
+
+.control-error {
+  margin-top: 15px;
+  color: #dc3545;
+  font-size: 14px;
 }
 
 /* ==================== Disabled Buttons ==================== */
 
 .control-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.control-button:disabled:hover {
+  transform: none;
 }
