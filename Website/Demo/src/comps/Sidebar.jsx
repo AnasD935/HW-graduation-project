@@ -84,7 +84,7 @@ export default function Sidebar() {
           <div>
             <span className="status-title">Robot connection</span>
             <span className="status-subtitle">
-              Status indicator demo
+              
             </span>
           </div>
           <Wifi size={18} />
