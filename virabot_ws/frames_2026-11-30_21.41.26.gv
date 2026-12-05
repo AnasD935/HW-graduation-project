@@ -1,0 +1,11 @@
+digraph G {
+"odom" -> "base_link"[label=" Broadcaster: default_authority\nAverage rate: 8.731\nBuffer length: 5.04\nMost recent transform: 1796067686.734138\nOldest transform: 1796067681.694572\n"];
+"base_link" -> "left_distance_sensor"[label=" Broadcaster: default_authority\nAverage rate: 8.731\nBuffer length: 5.04\nMost recent transform: 1796067686.734138\nOldest transform: 1796067681.694572\n"];
+"base_link" -> "right_distance_sensor"[label=" Broadcaster: default_authority\nAverage rate: 8.731\nBuffer length: 5.04\nMost recent transform: 1796067686.734138\nOldest transform: 1796067681.694572\n"];
+"base_link" -> "front_distance_sensor"[label=" Broadcaster: default_authority\nAverage rate: 10000.0\nBuffer length: 0.0\nMost recent transform: 0.0\nOldest transform: 0.0\n"];
+"base_link" -> "rear_distance_sensor"[label=" Broadcaster: default_authority\nAverage rate: 10000.0\nBuffer length: 0.0\nMost recent transform: 0.0\nOldest transform: 0.0\n"];
+edge [style=invis];
+ subgraph cluster_legend { style=bold; color=black; label ="view_frames Result";
+"Recorded at time: 1796067686.7450845"[ shape=plaintext ] ;
+}->"odom";
+}
