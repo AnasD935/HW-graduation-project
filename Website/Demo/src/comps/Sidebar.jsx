@@ -1,8 +1,8 @@
-
 import { NavLink } from "react-router-dom";
+
 import viraBotLogo from "../assets/ViraBotLogo.png";
+
 import {
-  Sprout,
   LayoutDashboard,
   Map,
   Leaf,
@@ -10,6 +10,7 @@ import {
   ChartNoAxesCombined,
   Bell,
   Wifi,
+  WifiOff,
 } from "lucide-react";
 
 import "./SidebarStyle.css";
@@ -47,15 +48,26 @@ const navItems = [
   },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ status = "Connecting" }) {
   return (
     <aside className="sidebar">
-    <div className="sidebar-header">
-        <img src={viraBotLogo} alt="ViraBot Logo" className="logo" />
-    </div>
+
+      {/* Logo */}
+
+      <div className="sidebar-header">
+        <img
+          src={viraBotLogo}
+          alt="ViraBot Logo"
+          className="logo"
+        />
+      </div>
+
+      {/* Navigation */}
 
       <div className="sidebar-section">
-        <span className="section-label">MAIN MENU</span>
+        <span className="section-label">
+          MAIN MENU
+        </span>
 
         <nav className="sidebar-nav">
           {navItems.map((item) => {
@@ -66,11 +78,14 @@ export default function Sidebar() {
                 key={item.path}
                 to={item.path}
                 end={item.path === "/"}
+                title={item.title}
+                aria-label={item.title}
                 className={({ isActive }) =>
                   `nav-link ${isActive ? "active" : ""}`
                 }
               >
                 <Icon size={20} strokeWidth={1.8} />
+
                 <span>{item.title}</span>
               </NavLink>
             );
@@ -78,21 +93,39 @@ export default function Sidebar() {
         </nav>
       </div>
 
+      {/* Robot Connection */}
+
       <div className="sidebar-bottom">
-        <div className="connection-status">
-          <span className="status-dot" />
+
+        <div
+          className={`connection-status ${status.toLowerCase()}`}
+          title={`ROS 2: ${status}`}
+          role="status"
+          aria-label={`ROS 2 connection: ${status}`}
+        >
+          <span className="status-dot"></span>
+
           <div>
-            <span className="status-title">Robot connection</span>
+            <span className="status-title">
+              Robot connection
+            </span>
+
             <span className="status-subtitle">
-              
+              {status}
             </span>
           </div>
-          <Wifi size={18} />
+
+          {status === "Disconnected" ? (
+            <WifiOff size={19} />
+          ) : (
+            <Wifi size={19} />
+          )}
         </div>
 
         <div className="sidebar-footer">
           ViraBot © 2026
         </div>
+
       </div>
     </aside>
   );

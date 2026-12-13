@@ -3,6 +3,9 @@
 #include <Servo.h>
 #include <string.h>
 
+// Soil moisture sensor (analog output)
+const uint8_t SOIL_PIN = A0;
+
 // ==================================================
 // DC MOTOR CONFIGURATION
 // ==================================================
@@ -522,6 +525,9 @@ void printSensors() {
   Serial.print(F(" | Right: "));
 
   printDistance(distances[3]);
+
+  Serial.print(F(" | Soil Moisture: "));
+  Serial.print(analogRead(SOIL_PIN));
 
   if (!centerConfirmed) {
 
@@ -1202,6 +1208,19 @@ bool executeCommand(const char* line) {
 
     return true;
 
+  // Soil moisture sensor test (USB Serial Monitor)
+
+  } else if (!strcmp(line, "SOIL")) {
+
+    if (armMoving || scanning || leftMoving || rightMoving ||
+        strcmp(wheelCommand, "stop")) {
+      return false;
+    }
+
+    Serial.print(F("Soil Moisture: "));
+    Serial.println(analogRead(SOIL_PIN));
+    return true;
+
   // Last radar scan data
 
   } else if (!strcmp(line, "RADAR")) {
@@ -1367,6 +1386,8 @@ void setup() {
 
   Serial3.begin(57600);
 
+  pinMode(SOIL_PIN, INPUT);
+
   // ---------------- DC Motors ----------------
 
   for (uint8_t i = 0; i < 4; i++) {
@@ -1470,6 +1491,7 @@ void setup() {
   Serial.println(F("RCCW - Right small CCW"));
 
   Serial.println(F("DIST - Sensor readings"));
+  Serial.println(F("SOIL - Soil moisture raw reading"));
   Serial.println(F("RADAR - Stored scan data"));
   Serial.println(F("X - Stop everything"));
 

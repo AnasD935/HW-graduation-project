@@ -1,4 +1,3 @@
-
 import {
   BrowserRouter,
   Routes,
@@ -7,6 +6,9 @@ import {
 
 import Sidebar from "./comps/Sidebar.jsx";
 import Control from "./comps/Control.jsx";
+import Plants from "./comps/Plants.jsx";
+import Dashboard from "./comps/Dashboard.jsx";
+import useRobot from "./comps/useRobot.js";
 
 function Placeholder({ title }) {
   return (
@@ -18,15 +20,19 @@ function Placeholder({ title }) {
 }
 
 function AppLayout() {
-  return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
-      <Sidebar />
+  const { status, topic } = useRobot();
 
-      <main style={{ flex: 1, backgroundColor: "#cccccc" }}>
+  return (
+    <div className="app-layout">
+
+      <Sidebar status={status} />
+
+      <main className="app-main">
         <Routes>
+
           <Route
             path="/"
-            element={<Placeholder title="Dashboard" />}
+            element={<Dashboard />}
           />
 
           <Route
@@ -36,7 +42,7 @@ function AppLayout() {
 
           <Route
             path="/plants"
-            element={<Placeholder title="Plants & Care" />}
+            element={<Plants />}
           />
 
           <Route
@@ -47,10 +53,10 @@ function AppLayout() {
                   display: "flex",
                   justifyContent: "center",
                   alignItems: "center",
-                  minHeight: "100vh",
+                  minHeight: "100%",
                 }}
               >
-                <Control />
+                <Control topic={topic} />
               </div>
             }
           />
@@ -64,8 +70,10 @@ function AppLayout() {
             path="/alerts"
             element={<Placeholder title="Alerts & System" />}
           />
+
         </Routes>
       </main>
+
     </div>
   );
 }

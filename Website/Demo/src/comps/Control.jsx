@@ -1,75 +1,36 @@
-
-import { useEffect, useRef, useState } from "react";
-import * as ROSLIB from "roslib";
+import { useState } from "react";
 import "./ControlStyle.css";
 
-export default function Control() {
-  const rosRef = useRef(null);
-  const topicRef = useRef(null);
+export default function Control({ topic }) {
+  const connected = Boolean(topic);
 
-  const [connected, setConnected] = useState(false);
-  const [currentCommand, setCurrentCommand] = useState("stop");
-  const [armCommand, setArmCommand] = useState("stop");
+  const [currentCommand, setCurrentCommand] =
+    useState("stop");
+
+  const [armCommand, setArmCommand] =
+    useState("stop");
+
   const [error, setError] = useState("");
-
-  // ==================== ROS CONNECTION ====================
-
-  useEffect(() => {
-    const ros = new ROSLIB.Ros({
-      url: "ws://localhost:9090",
-    });
-
-    rosRef.current = ros;
-
-    ros.on("connection", () => {
-      console.log("Connected to ROS 2!");
-      setConnected(true);
-      setError("");
-
-      topicRef.current = new ROSLIB.Topic({
-        ros,
-        name: "/virabot/cmd",
-        messageType: "std_msgs/msg/String",
-      });
-    });
-
-    ros.on("error", (err) => {
-      console.error("ROS connection error:", err);
-      setConnected(false);
-      topicRef.current = null;
-      setError("Could not connect to ROS 2.");
-    });
-
-    ros.on("close", () => {
-      setConnected(false);
-      topicRef.current = null;
-      console.log("ROS connection closed");
-    });
-
-    return () => {
-      topicRef.current = null;
-      ros.close();
-      rosRef.current = null;
-    };
-  }, []);
 
   // ==================== SEND ROS COMMAND ====================
 
   function handleCommand(command) {
-    if (!connected || !topicRef.current) {
+    if (!topic?.ros?.isConnected) {
       setError("ROS 2 is not connected.");
       return;
     }
 
     try {
-      topicRef.current.publish({
+      topic.publish({
         data: command,
       });
 
       setError("");
+
       console.log("Published ROS command:", command);
 
-      // Update wheel status
+      // Update wheel command status
+
       if (
         [
           "forward",
@@ -84,13 +45,21 @@ export default function Control() {
         setCurrentCommand(command);
       }
 
-      // Update arm status
-      if (["arm_up", "arm_down", "arm_stop"].includes(command)) {
+      // Update arm command status
+
+      if (
+        [
+          "arm_up",
+          "arm_down",
+          "arm_stop",
+        ].includes(command)
+      ) {
         setArmCommand(command.replace("arm_", ""));
       }
 
     } catch (err) {
       console.error("Failed to publish command:", err);
+
       setError("Failed to send the command.");
     }
   }
@@ -106,10 +75,6 @@ export default function Control() {
         Control ViraBot's movement and arm
       </p>
 
-      <p className="ros-status">
-        ROS 2: {connected ? "Connected" : "Disconnected"}
-      </p>
-
       {/* ==================== WHEEL CONTROL ==================== */}
 
       <div className="wheel-control">
@@ -119,6 +84,7 @@ export default function Control() {
         <div className="control-grid">
 
           {/* Forward */}
+
           <button
             type="button"
             className="control-button top"
@@ -130,6 +96,7 @@ export default function Control() {
           </button>
 
           {/* Turn Left */}
+
           <button
             type="button"
             className="control-button turn-left"
@@ -140,7 +107,8 @@ export default function Control() {
             ↶
           </button>
 
-          {/* Stop */}
+          {/* Stop Wheels */}
+
           <button
             type="button"
             className="control-button stop-button"
@@ -152,6 +120,7 @@ export default function Control() {
           </button>
 
           {/* Turn Right */}
+
           <button
             type="button"
             className="control-button turn-right"
@@ -163,6 +132,7 @@ export default function Control() {
           </button>
 
           {/* Strafe Left */}
+
           <button
             type="button"
             className="control-button middle-left"
@@ -174,6 +144,7 @@ export default function Control() {
           </button>
 
           {/* Backward */}
+
           <button
             type="button"
             className="control-button bottom"
@@ -185,6 +156,7 @@ export default function Control() {
           </button>
 
           {/* Strafe Right */}
+
           <button
             type="button"
             className="control-button middle-right"
@@ -198,7 +170,8 @@ export default function Control() {
         </div>
 
         <p className="control-current">
-          Wheel command: {currentCommand}
+          Wheel command:{" "}
+          {connected ? currentCommand : "Disconnected"}
         </p>
 
       </div>
@@ -215,6 +188,8 @@ export default function Control() {
 
         <div className="arm-buttons">
 
+          {/* Arm Up */}
+
           <button
             type="button"
             className="control-button arm-up"
@@ -225,6 +200,8 @@ export default function Control() {
             ↑
           </button>
 
+          {/* Arm Down */}
+
           <button
             type="button"
             className="control-button arm-down"
@@ -234,6 +211,8 @@ export default function Control() {
           >
             ↓
           </button>
+
+          {/* Stop Arm */}
 
           <button
             type="button"
@@ -248,7 +227,8 @@ export default function Control() {
         </div>
 
         <p className="control-current">
-          Arm command: {armCommand}
+          Arm command:{" "}
+          {connected ? armCommand : "Disconnected"}
         </p>
 
       </div>
