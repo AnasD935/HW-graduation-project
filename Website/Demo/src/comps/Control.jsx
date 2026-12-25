@@ -72,7 +72,7 @@ export default function Control({ topic }) {
       <h2>Robot Control</h2>
 
       <p className="control-description">
-        Control ViraBot's movement and arm
+        Control ViraBot's movement, arm, and water pump
       </p>
 
       {/* ==================== WHEEL CONTROL ==================== */}
@@ -230,6 +230,36 @@ export default function Control({ topic }) {
           Arm command:{" "}
           {connected ? armCommand : "Disconnected"}
         </p>
+
+      </div>
+
+      {/* ==================== PUMP CONTROL ==================== */}
+
+      <div className="pump-control">
+
+        <h3>Water Pump</h3>
+
+        <div className="pump-buttons">
+
+          <button
+            type="button"
+            className="control-button pump-on"
+            onClick={() => handleCommand("pump_on")}
+            disabled={!connected}
+          >
+            ON
+          </button>
+
+          <button
+            type="button"
+            className="control-button pump-off"
+            onClick={() => handleCommand("pump_off")}
+            disabled={!connected}
+          >
+            OFF
+          </button>
+
+        </div>
 
       </div>
 

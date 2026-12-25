@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Topic } from "roslib";
 
 import {
   Sprout,
@@ -11,13 +12,42 @@ import {
 
 import "./Dashboard.css";
 
-export default function Dashboard() {
+export default function Dashboard({ ros }) {
+  const [waterReading, setWaterReading] = useState(null);
+  const waterLevel = waterReading && waterReading.ros === ros ? waterReading.level : null;
+
+  useEffect(() => {
+    if (!ros) return;
+
+    const waterTopic = new Topic({
+      ros,
+      name: "/virabot/water_level",
+      messageType: "std_msgs/msg/Float32",
+    });
+
+    function handleWaterLevel(message) {
+      if (Number.isFinite(message.data)) {
+        const level = Math.max(0, Math.min(100, message.data));
+        setWaterReading({ ros, level });
+      }
+    }
+
+    function clearWaterLevel() {
+      setWaterReading(null);
+    }
+
+    ros.on("close", clearWaterLevel);
+    waterTopic.subscribe(handleWaterLevel);
+    return () => {
+      waterTopic.unsubscribe(handleWaterLevel);
+      ros.off("close", clearWaterLevel);
+    };
+  }, [ros]);
 
   // ==================== ROBOT DATA ====================
   // Temporary values until connected to ROS 2
 
   const battery = 85;
-  const waterLevel = 78;
 
   const totalPlants = 27;
   const scannedPlants = 15;
@@ -207,7 +237,7 @@ export default function Dashboard() {
                   Water Tank
                 </div>
 
-                <strong>{waterLevel}%</strong>
+                <strong>{waterLevel === null ? "No reading" : `${Math.round(waterLevel)}%`}</strong>
 
               </div>
 
@@ -216,7 +246,7 @@ export default function Dashboard() {
                 <div
                   className="resource-fill water-fill"
                   style={{
-                    width: `${waterLevel}%`,
+                    width: `${waterLevel ?? 0}%`,
                   }}
                 />
 
@@ -274,7 +304,7 @@ export default function Dashboard() {
           <div className="robot-illustration">
 
             <RobotSide
-              waterLevel={waterLevel}
+              waterLevel={waterLevel ?? 0}
               battery={battery}
             />
 

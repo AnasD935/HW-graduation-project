@@ -30,9 +30,9 @@ function AppLayout() {
       <main className="app-main">
         <Routes>
 
-          <Route
-            path="/"
-            element={<Dashboard />}
+          <Route 
+            path="/" 
+            element={<Dashboard ros={topic?.ros} />} 
           />
 
           <Route

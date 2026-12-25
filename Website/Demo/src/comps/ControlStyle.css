@@ -169,6 +169,32 @@
 
 /* ==================== Disabled Buttons ==================== */
 
+.control-panel .pump-control h3 {
+  text-align: center;
+}
+
+.control-panel .pump-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.control-panel .pump-buttons .control-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 110px;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
+.control-panel .control-button.pump-off {
+  background: #b42318;
+  color: #fff;
+}
+
 .control-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
