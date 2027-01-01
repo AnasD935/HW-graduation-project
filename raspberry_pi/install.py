@@ -14,7 +14,7 @@ APP=Path("/opt/virabot-plants")
 DATA=Path("/var/lib/virabot-plants")
 USER="virabot-plants"
 MODULES=("dashboard","watch_plants")
-FILES=("bench_api.py","ros/controller.py","ros/mega_sim.py","ros/schema.sql","plant_id.py","watch_plants.py","live_frame.py","dashboard.py","vision_observation.py","ViraBot.html")
+FILES=("webots_api.py","ros/navigation.py","bench_api.py","ros/controller.py","ros/mega_sim.py","ros/schema.sql","plant_id.py","watch_plants.py","live_frame.py","dashboard.py","vision_observation.py","ViraBot.html")
 
 def run(*args):
     subprocess.run(list(map(str,args)),check=True)
@@ -109,6 +109,7 @@ def main():
     (APP/"ros").mkdir(exist_ok=True)
     for name in FILES:
         run("install","-m","644",ROOT/name,APP/name)
+    shutil.copytree(ROOT/"webots/runs",APP/"webots/runs",dirs_exist_ok=True)
     env=Path("/etc/virabot-plants.env")
     if not env.exists():
         import getpass

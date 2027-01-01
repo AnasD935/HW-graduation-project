@@ -27,7 +27,7 @@ def plants(path):
     finally:
         db.close()
 
-import live_frame
+import live_frame, webots_api
 from urllib.parse import parse_qs
 
 def records(path, route, args):
@@ -94,7 +94,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("Host","").split(":")[0] in ("127.0.0.1","localhost")
 
     def do_POST(self):
-        if self.path not in ("/api/calibration","/api/bench"):
+        if self.path not in ("/api/calibration","/api/bench","/api/webots"):
             return self.send_error(404)
         if (not self.local_host() or self.headers.get("Origin")!="http://"+self.headers["Host"]
             or self.headers.get("X-ViraBot")!="dashboard"
@@ -105,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             if not 0<size<=4096:
                 return self.send_error(413)
             payload=json.loads(self.rfile.read(size))
-            response=bench_module().update(self.server.db,self.path,payload)
+            response=webots_api.command(payload) if self.path=="/api/webots" else bench_module().update(self.server.db,self.path,payload)
             data=json.dumps(response,allow_nan=False).encode()
             self.send_response(200)
         except (ValueError,TypeError) as e:
@@ -129,7 +129,16 @@ class Handler(BaseHTTPRequestHandler):
         route = self.path.split("?")[0]
         if self.headers.get("Sec-Fetch-Site")=="cross-site" and route.startswith("/api/"):
             return self.send_error(403)
-        if route=="/api/calibration":
+        if route=="/api/webots":
+            try:
+                case=parse_qs(self.path.partition("?")[2],max_num_fields=2).get("case",["normal"])[0]
+                data=json.dumps(webots_api.read(case)).encode()
+            except ValueError:
+                return self.send_error(400)
+            except OSError:
+                return self.send_error(503)
+            mime="application/json"
+        elif route=="/api/calibration":
             try:
                 data=json.dumps(bench_module().calibration(self.server.db)).encode()
             except (ValueError,OSError):

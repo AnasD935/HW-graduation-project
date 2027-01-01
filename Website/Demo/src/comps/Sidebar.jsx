@@ -24,6 +24,9 @@ const navItems = [
     icon: LayoutDashboard,
   },
   {
+    title: "Webots Navigation", path:"/webots", icon:Route,
+  },
+  {
     title: "Autonomous Mission", path:"/mission", icon:Route,
   },
   {

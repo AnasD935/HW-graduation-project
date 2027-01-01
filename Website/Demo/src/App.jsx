@@ -1,3 +1,4 @@
+import Webots from "./comps/Webots.jsx";
 import {
   HashRouter,
   Routes,
@@ -22,6 +23,7 @@ function AppLayout() {
 
       <main className="app-main">
         <Routes>
+          <Route path="/webots" element={<Webots />} />
           <Route path="/calibration" element={<Calibration ros={topic?.ros} />} />
           <Route path="/mission" element={<Mission />} />
 
