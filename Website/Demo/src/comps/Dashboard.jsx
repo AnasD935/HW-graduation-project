@@ -25,9 +25,12 @@ export default function Dashboard({ ros }) {
       messageType: "std_msgs/msg/Float32",
     });
 
+    let expiry;
     function handleWaterLevel(message) {
       if (Number.isFinite(message.data)) {
         const level = Math.max(0, Math.min(100, message.data));
+        clearTimeout(expiry);
+        expiry=setTimeout(clearWaterLevel,2500);
         setWaterReading({ ros, level });
       }
     }
@@ -39,6 +42,7 @@ export default function Dashboard({ ros }) {
     ros.on("close", clearWaterLevel);
     waterTopic.subscribe(handleWaterLevel);
     return () => {
+      clearTimeout(expiry);
       waterTopic.unsubscribe(handleWaterLevel);
       ros.off("close", clearWaterLevel);
     };
@@ -47,7 +51,19 @@ export default function Dashboard({ ros }) {
   // ==================== ROBOT DATA ====================
   // Temporary values until connected to ROS 2
 
-  const battery = 85;
+  const [volts,setVolts] = useState(null);
+
+  useEffect(() => {
+    if (!ros) return;
+    const t = new Topic({ros,name:"/virabot/battery_v",messageType:"std_msgs/msg/Float32"});
+    let expiry;
+    t.subscribe(({data})=>{
+      clearTimeout(expiry);
+      setVolts({ros,data});
+      expiry=setTimeout(()=>setVolts(null),2500);
+    });
+    return ()=>{clearTimeout(expiry);t.unsubscribe();};
+  },[ros]);
 
   const totalPlants = 27;
   const scannedPlants = 15;
@@ -146,12 +162,7 @@ export default function Dashboard({ ros }) {
 
   // ==================== BATTERY COLOR ====================
 
-  const batteryColor =
-    battery <= 20
-      ? "#e05252"
-      : battery <= 40
-      ? "#e9a23b"
-      : "#38854b";
+  const batteryColor = "#427383";
 
   // ==================== COMPONENT ====================
 
@@ -278,22 +289,12 @@ export default function Dashboard({ ros }) {
                     color: batteryColor,
                   }}
                 >
-                  {battery}%
+                  {volts?.ros === ros && volts ? volts.data.toFixed(2)+" V" : "No reading"}
                 </strong>
 
               </div>
 
-              <div className="resource-track">
 
-                <div
-                  className="resource-fill battery-fill"
-                  style={{
-                    width: `${battery}%`,
-                    backgroundColor: batteryColor,
-                  }}
-                />
-
-              </div>
 
             </div>
 
@@ -305,7 +306,7 @@ export default function Dashboard({ ros }) {
 
             <RobotSide
               waterLevel={waterLevel ?? 0}
-              battery={battery}
+
             />
 
           </div>
@@ -483,16 +484,11 @@ export default function Dashboard({ ros }) {
    VIRABOT SIDE VIEW
 ===================================================== */
 
-function RobotSide({ waterLevel, battery }) {
+function RobotSide({ waterLevel }) {
 
   const waterHeight = (waterLevel / 100) * 74;
 
-  const batteryColor =
-    battery <= 20
-      ? "#e05252"
-      : battery <= 40
-      ? "#e9a23b"
-      : "#38854b";
+  const batteryColor = "#427383";
 
   return (
     <svg
@@ -856,7 +852,7 @@ function RobotSide({ waterLevel, battery }) {
       <rect
         x="154"
         y="231"
-        width={(battery / 100) * 28}
+        width={0}
         height="12"
         rx="2"
         fill={batteryColor}

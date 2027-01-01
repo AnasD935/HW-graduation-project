@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import * as ROSLIB from "roslib";
 
-const ROS_URL = "ws://localhost:9090";
+const ROS_URL = import.meta.env.VITE_ROS_URL || "ws://127.0.0.1:9090";
 
 export default function useRobot() {
   const [link, setLink] = useState({
@@ -48,7 +48,7 @@ export default function useRobot() {
 
         const topic = new ROSLIB.Topic({
           ros: client,
-          name: "/virabot/cmd",
+          name: "/virabot/pi_cmd",
           messageType: "std_msgs/msg/String",
           reconnect_on_close: false,
         });

@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { Topic } from "roslib";
+import { useEffect, useRef, useState } from "react";
 import "./ControlStyle.css";
 
 export default function Control({ topic }) {
-  const connected = Boolean(topic);
-
   const [currentCommand, setCurrentCommand] =
     useState("stop");
 
@@ -11,6 +10,67 @@ export default function Control({ topic }) {
     useState("stop");
 
   const [error, setError] = useState("");
+
+  const [board, setBoard] = useState(null);
+  const connected = Boolean(topic && board?.topic === topic);
+  const timer = useRef(null);
+  const [feedback, setFeedback] = useState("");
+  useEffect(() => {
+    if (!topic) return;
+    let expiry;
+    const stream = new Topic({ros:topic.ros,name:"/virabot/mega",messageType:"std_msgs/msg/String"});
+    function release() {
+      clearInterval(timer.current);
+      timer.current = null;
+      if (topic.ros.isConnected) topic.publish({data:"stop"});
+      setCurrentCommand("stop");
+      setArmCommand("stop");
+    }
+    stream.subscribe(({data}) => {
+      if (/^ID VIRABOT_PI_1 [01]$/.test(data)) {
+        setBoard({topic,pump:data.endsWith("1")});
+        clearTimeout(expiry);
+        expiry = setTimeout(() => { setBoard(null); release(); },2500);
+      }
+      if (/^(OK |ERR|FORWARD|EMERGENCY|SENS |Soil Moisture:)/.test(data)) setFeedback(data);
+      if (/^(ERR|FORWARD|EMERGENCY)/.test(data) && timer.current !== null) release();
+    });
+    window.addEventListener("blur",release);
+    document.addEventListener("visibilitychange",release);
+    return () => {
+      clearTimeout(expiry);
+      release();
+      stream.unsubscribe();
+      window.removeEventListener("blur",release);
+      document.removeEventListener("visibilitychange",release);
+    };
+  },[topic]);
+
+  function releaseMotion() {
+    handleCommand("stop");
+  }
+
+  function beginMotion(command) {
+    if (!connected || timer.current !== null) return;
+    handleCommand(command);
+    timer.current = setInterval(() => handleCommand(command),120);
+  }
+
+  function hold(command) {
+    return {
+      style:{touchAction:"none"},
+      onContextMenu:e=>e.preventDefault(),
+      onPointerDown:e=>{
+        if (!e.isPrimary || e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        beginMotion(command);
+      },
+      onPointerCancel:releaseMotion, onPointerUp:releaseMotion,
+      onLostPointerCapture:releaseMotion,
+      onKeyDown:e=>{if (!e.repeat && [" ","Enter"].includes(e.key)) beginMotion(command);},
+      onKeyUp:releaseMotion, onBlur:releaseMotion,
+    };
+  }
 
   // ==================== SEND ROS COMMAND ====================
 
@@ -20,6 +80,12 @@ export default function Control({ topic }) {
       return;
     }
 
+    if (["stop","arm_stop","pump_off"].includes(command)) {
+      clearInterval(timer.current);
+      timer.current = null;
+      setArmCommand("stop");
+      setCurrentCommand("stop");
+    }
     try {
       topic.publish({
         data: command,
@@ -72,7 +138,8 @@ export default function Control({ topic }) {
       <h2>Robot Control</h2>
 
       <p className="control-description">
-        Control ViraBot's movement, arm, and water pump
+        {connected ? "Mega online · Hold to move, release to stop" : "Waiting for Mega USB"}
+        <br />{connected && feedback}
       </p>
 
       {/* ==================== WHEEL CONTROL ==================== */}
@@ -88,7 +155,7 @@ export default function Control({ topic }) {
           <button
             type="button"
             className="control-button top"
-            onClick={() => handleCommand("forward")}
+            {...hold("forward")}
             disabled={!connected}
             title="Forward"
           >
@@ -100,7 +167,7 @@ export default function Control({ topic }) {
           <button
             type="button"
             className="control-button turn-left"
-            onClick={() => handleCommand("left")}
+            {...hold("left")}
             disabled={!connected}
             title="Turn Left"
           >
@@ -124,7 +191,7 @@ export default function Control({ topic }) {
           <button
             type="button"
             className="control-button turn-right"
-            onClick={() => handleCommand("right")}
+            {...hold("right")}
             disabled={!connected}
             title="Turn Right"
           >
@@ -136,7 +203,7 @@ export default function Control({ topic }) {
           <button
             type="button"
             className="control-button middle-left"
-            onClick={() => handleCommand("strafe_left")}
+            {...hold("strafe_left")}
             disabled={!connected}
             title="Strafe Left"
           >
@@ -148,7 +215,7 @@ export default function Control({ topic }) {
           <button
             type="button"
             className="control-button bottom"
-            onClick={() => handleCommand("backward")}
+            {...hold("backward")}
             disabled={!connected}
             title="Backward"
           >
@@ -160,7 +227,7 @@ export default function Control({ topic }) {
           <button
             type="button"
             className="control-button middle-right"
-            onClick={() => handleCommand("strafe_right")}
+            {...hold("strafe_right")}
             disabled={!connected}
             title="Strafe Right"
           >
@@ -193,7 +260,7 @@ export default function Control({ topic }) {
           <button
             type="button"
             className="control-button arm-up"
-            onClick={() => handleCommand("arm_up")}
+            {...hold("arm_up")}
             disabled={!connected}
             title="Arm Up"
           >
@@ -205,7 +272,7 @@ export default function Control({ topic }) {
           <button
             type="button"
             className="control-button arm-down"
-            onClick={() => handleCommand("arm_down")}
+            {...hold("arm_down")}
             disabled={!connected}
             title="Arm Down"
           >
@@ -245,9 +312,9 @@ export default function Control({ topic }) {
             type="button"
             className="control-button pump-on"
             onClick={() => handleCommand("pump_on")}
-            disabled={!connected}
+            disabled={!connected || !board?.pump}
           >
-            ON
+            {board?.pump ? "Pulse 0.5 s" : "Disabled in firmware"}
           </button>
 
           <button
