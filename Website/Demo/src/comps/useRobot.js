@@ -5,11 +5,12 @@ const ROS_URL = import.meta.env.VITE_ROS_URL || "ws://127.0.0.1:9090";
 
 export default function useRobot() {
   const [link, setLink] = useState({
-    status: "Connecting",
+    status: window.__simulationOnly ? "Disconnected" : "Connecting",
     topic: null,
   });
 
   useEffect(() => {
+    if (window.__simulationOnly) return;
     let active = true;
     let retryTimer;
     let ros;

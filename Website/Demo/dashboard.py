@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 ADDR = ("127.0.0.1", 8765)
-URL = "http://127.0.0.1:8765/#/plants"
+URL = "http://127.0.0.1:8765/#/"
 
 def plants(path):
     db = sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True,timeout=2)
@@ -27,6 +27,61 @@ def plants(path):
     finally:
         db.close()
 
+import live_frame
+from urllib.parse import parse_qs
+
+def records(path, route, args):
+    db = sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True,timeout=2)
+    db.row_factory=sqlite3.Row
+    try:
+        db.execute("BEGIN")
+        if route=="/api/summary":
+            summary=dict(db.execute("""
+            SELECT (SELECT count(*) FROM pot_identity) AS pots,
+                   (SELECT count(*) FROM plants) AS species,
+                   (SELECT count(*) FROM sensor_readings) AS readings,
+                   (SELECT count(*) FROM watering_logs WHERE outcome='completed' AND water_delivered_ml>0) AS cycles,
+                   (SELECT coalesce(sum(water_delivered_ml),0) FROM watering_logs WHERE water_delivered_ml>0) AS volume,
+                   (SELECT count(*) FROM watering_profiles) AS profiles
+            """).fetchone())
+            summary['camera']=live_frame.live()
+            summary['alerts']=[dict(r) for r in db.execute("""
+                SELECT aruco_id,reason,captured_utc AS stamp,'Identification' AS kind FROM pending_identity
+                UNION ALL
+                SELECT w.aruco_id,coalesce(nullif(w.reason,''),w.outcome),w.logged_at_utc,'Watering'
+                FROM watering_logs w WHERE w.outcome IN ('failed','stopped')
+                AND w.id=(SELECT id FROM watering_logs l WHERE l.aruco_id IS w.aruco_id
+                          AND l.plant_id IS w.plant_id AND l.outcome!='skipped'
+                          ORDER BY julianday(l.logged_at_utc) DESC,l.id DESC LIMIT 1)
+                ORDER BY stamp DESC""")]
+            return summary
+        page=int(args.get("page",["0"])[0])
+        if not 0<=page<=100000:
+            raise ValueError()
+        tag=args.get("tag",[""])[0]
+        kind=args.get("kind",[""])[0]
+        if kind not in ("","Reading","Watering","Identified"):
+            raise ValueError()
+        if tag and not 0<=int(tag)<=49:
+            raise ValueError()
+        rows=db.execute("""
+          WITH events AS (
+            SELECT 'Watering' kind,id,logged_at_utc stamp,aruco_id,plant_id,moisture_before_pct moisture,
+                   moisture_after_pct after_pct,NULL raw,water_delivered_ml ml,outcome,reason FROM watering_logs
+            UNION ALL
+            SELECT 'Reading',id,measured_at_utc,aruco_id,plant_id,moisture_pct,NULL,raw_adc,NULL,NULL,NULL FROM sensor_readings
+            UNION ALL
+            SELECT 'Identified',aruco_id,identified_utc,aruco_id,plant_id,NULL,NULL,NULL,NULL,NULL,NULL FROM pot_identity
+          )
+          SELECT e.*,p.scientific_name FROM events e LEFT JOIN plants p ON p.id=e.plant_id
+          WHERE (?='' OR kind=?) AND (?='' OR aruco_id=CAST(? AS INTEGER))
+          ORDER BY julianday(stamp) DESC,kind,id DESC LIMIT 26 OFFSET ?
+        """,(kind,kind,tag,tag,25*page)).fetchall()
+        return dict(rows=[dict(r) for r in rows[:25]],more=len(rows)>25)
+    finally:
+        db.close()
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
@@ -35,14 +90,31 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host") != "%s:%d"%self.server.server_address:
             return self.send_error(403)
         route = self.path.split("?")[0]
-        if route == "/api/plants":
+        if self.headers.get("Sec-Fetch-Site")=="cross-site" and route.startswith("/api/"):
+            return self.send_error(403)
+        if route == "/api/frame.jpg":
+            data=live_frame.read()
+            if not data:
+                return self.send_error(503)
+            mime="image/jpeg"
+        elif route in ("/api/summary","/api/history"):
+            try:
+                args=parse_qs(self.path.partition("?")[2],max_num_fields=6)
+                data=json.dumps(records(self.server.db,route,args),allow_nan=False).encode()
+            except ValueError:
+                return self.send_error(400)
+            except sqlite3.Error:
+                return self.send_error(503)
+            mime="application/json"
+        elif route == "/api/plants":
             try:
                 data = json.dumps(plants(self.server.db)).encode()
             except sqlite3.Error:
                 return self.send_error(503)
             mime = "application/json"
         elif route in ("/","/index.html"):
-            data = (ROOT/"dist/index.html").read_bytes()
+            page=ROOT/"ViraBot.html"
+            data=(page if page.exists() else ROOT/"dist/index.html").read_bytes()
             mime = "text/html"
         elif route.startswith("/assets/") or route == "/favicon.svg":
             root = (ROOT/"dist").resolve()
@@ -54,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             return self.send_error(404)
         self.send_response(200)
-        self.send_header("Content-Type",mime+"; charset=utf-8")
+        self.send_header("Content-Type",mime if mime=="image/jpeg" else mime+"; charset=utf-8")
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Frame-Options","DENY")
         self.send_header("Content-Length",str(len(data)))
@@ -83,4 +155,3 @@ if __name__=="__main__":
         if "--open" in sys.argv:
             webbrowser.open(URL)
         http.serve_forever()
-

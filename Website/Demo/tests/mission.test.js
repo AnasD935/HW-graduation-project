@@ -48,3 +48,21 @@ test('Reject malformed observations, impossible moves and missing data',()=>{
  assert.equal(dose(null,0,50),null)
  assert.equal(route([1,1],[2,2],[[2,2]]),null)
 })
+test('All wet pots skip irrigation',()=>{
+ let s=action({...initial(),moisture:[67,91,55]},'Start')
+ while(s.running)s=tick(s)
+ assert.equal(s.phase,'Complete')
+ assert.equal(s.total,0)
+})
+test('Partial dose and depletion stop',()=>{
+ let s=action({...initial(),water:7},'Start')
+ while(s.running)s=tick(s)
+ assert.equal(s.total,7)
+ assert.equal(s.phase,'Stopped')
+ assert.equal(s.pump,false)
+})
+test('Pump failure does not dispense',()=>{
+ const s=run('Pump fault')
+ assert.equal(s.total,0)
+ assert.equal(s.phase,'Stopped')
+})

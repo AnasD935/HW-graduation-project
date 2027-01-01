@@ -3,7 +3,7 @@ import {Play, Pause, RotateCcw, OctagonX, Crosshair, Droplet, Route} from "lucid
 import {initial,action,tick,pots} from "./engine"
 import "./mission.css"
 
-const modes=["Normal","New obstacle","Blocked","Lost marker","Sensor fault","Arm fault","Empty tank","No response"]
+const modes=["Normal","New obstacle","Blocked","Lost marker","Sensor fault","Arm fault","Empty tank","No response","Pump fault"]
 const points=a=>a.map(([x,y])=>[x*20,y*20].join(",")).join(" ")
 function Floor({s}){
   const [x,y]=s.pos
@@ -48,6 +48,15 @@ export default function Mission(){
       {button("Reset",RotateCcw,s.running)}
       {button("Stop",OctagonX,!s.running&&!paused)}
     </div>
+    <details className="mOptions">
+      <summary>Simulation inputs · soil moisture and tank</summary>
+      <fieldset disabled={s.phase!=="Ready"}>
+        {s.moisture.map((v,i)=><label key={i}>Pot #{i+1} · {v}%
+          <input aria-label={"Pot "+(i+1)} type="range" value={v} min="0" max="100" onChange={e=>set({...s,moisture:s.moisture.map((n,j)=>j===i?+e.target.value:n)})}/></label>)}
+        <label>Tank · {s.water} mL<input aria-label="Initial water" type="range" max="300" value={s.water} disabled={s.mode==="Empty tank"} onChange={e=>set({...s,water:+e.target.value})}/></label>
+      </fieldset>
+    </details>
+    {["Complete","Stopped"].includes(s.phase)&&<a className="mExport" download="ViraBot-simulation.json" href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify({simulation:true,scenario:s.mode,phase:s.phase,initialMoisture:s.moisture,initialWater:s.water+s.total,seconds:s.ticks/2,waterUsed:s.total,waterLeft:s.water,pots:s.log,events:[...s.events].reverse()},null,2))}>Download simulation report ↓</a>}
     <div className="mPanels">
       <section><h3><Route size={18}/> Floor plan <span>{s.idx}/3 visited</span></h3>
       <Floor s={s}/><div className="mLegend">● Robot  <em>× Obstacle</em>  ┄ Planned route</div></section>

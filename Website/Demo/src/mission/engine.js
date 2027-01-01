@@ -51,14 +51,14 @@ export function arm(z,goal,homed,stationary){
   return z+Math.max(-30,Math.min(30,goal-z))
 }
 export function initial(mode='Normal'){
-  return {mode,phase:'Ready',running:false,idx:0,pos:home,trail:[home],path:[],
+  return {moisture:pots.map(p=>p.wet),mode,phase:'Ready',running:false,idx:0,pos:home,trail:[home],path:[],
     blocks:mode==='Blocked'?Array.from({length:9},(_,i)=>[1+3*i,8]):[[13,9],[7,6],[18,11]],
     water:mode==='Empty tank'?0:300,used:0,total:0,z:560,wet:null,events:[],ticks:0,
     log:[],homed:false,aligned:false,pose:null,obs:null,stable:0,pump:false,wait:0}
 }
 function go(s,phase,note=phase){
   s.phase=phase
-  s.events=[{t:s.ticks,note},...s.events].slice(0,50)
+  s.events=[{t:s.ticks,note},...s.events]
   return s
 }
 function halt(s,note){
@@ -142,18 +142,20 @@ export function tick(prev){
       if(move(s.soil+c.tipBelow-c.depth))return go(s,'Read soil')
       break
     case 'Read soil': {
-      s.wet=s.mode==='Sensor fault'?null:Math.min(100,p.wet+(s.mode==='No response'?0:s.used*0.7))
+      s.wet=s.mode==='Sensor fault'?null:Math.min(100,s.moisture[s.idx]+(s.mode==='No response'?0:s.used*0.7))
+      if(!s.water && s.wet<policy.target)return halt(s,'Tank depleted · inspection required')
       const d=dose(s.wet,s.used,s.water)
       if(!d)return halt(s,'Invalid moisture or profile')
       if(!d.ml)return go(s,'Raise probe',s.used?'Dose complete':'Moisture sufficient · skip')
-      s.remaining=d.ml
+      s.batch=d.ml;s.remaining=d.ml
       return go(s,'Water')
     }
     case 'Water': {
+      if(s.mode==='Pump fault')return halt(s,'Flow not confirmed · pump stopped')
       if(!s.aligned||s.z!==s.soil+c.tipBelow-c.depth||!s.water||s.used>=policy.cap)return halt(s,'Pump interlock')
       const ml=Math.min(policy.flow/2,s.remaining,s.water,policy.cap-s.used)
       s.pump=true;s.remaining-=ml;s.water-=ml;s.used+=ml;s.total+=ml
-      if(!s.remaining){s.pump=false;s.wait=policy.delay*2;return go(s,'Soak','Added '+policy.dose+' mL · waiting')}
+      if(!s.remaining){s.pump=false;s.wait=policy.delay*2;return go(s,'Soak','Added '+s.batch+' mL · waiting')}
       break
     }
     case 'Soak':

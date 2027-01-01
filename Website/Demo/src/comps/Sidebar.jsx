@@ -5,7 +5,7 @@ import viraBotLogo from "../assets/ViraBotLogo.png";
 import {
   Route,
   LayoutDashboard,
-  Map,
+  Camera,
   Leaf,
   Bot,
   ChartNoAxesCombined,
@@ -26,9 +26,9 @@ const navItems = [
     title: "Autonomous Mission", path:"/mission", icon:Route,
   },
   {
-    title: "Greenhouse Map",
-    path: "/greenhouse",
-    icon: Map,
+    title: "Live Camera",
+    path: "/camera",
+    icon: Camera,
   },
   {
     title: "Plants & Care",

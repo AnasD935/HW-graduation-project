@@ -15,3 +15,13 @@
 # IDE
 .vscode/
 .idea/
+# Local ViraBot state
+*.db
+*.db-*
+*.sqlite*
+*.sqbpro
+.env
+.env.*
+!*.example
+**/backups/
+pi/web/

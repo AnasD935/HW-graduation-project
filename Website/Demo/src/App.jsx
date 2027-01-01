@@ -8,17 +8,8 @@ import Mission from "./mission/Mission.jsx";
 import Sidebar from "./comps/Sidebar.jsx";
 import Control from "./comps/Control.jsx";
 import Plants from "./comps/Plants.jsx";
-import Dashboard from "./comps/Dashboard.jsx";
+import Dashboard, { LiveCamera, History } from "./comps/Dashboard.jsx";
 import useRobot from "./comps/useRobot.js";
-
-function Placeholder({ title }) {
-  return (
-    <div style={{ padding: "32px" }}>
-      <h1>{title}</h1>
-      <p>Welcome to the ViraBot {title} page.</p>
-    </div>
-  );
-}
 
 function AppLayout() {
   const { status, topic } = useRobot();
@@ -26,7 +17,7 @@ function AppLayout() {
   return (
     <div className="app-layout">
 
-      <Sidebar status={status} />
+      {!window.__simulationOnly && <Sidebar status={status} />}
 
       <main className="app-main">
         <Routes>
@@ -38,8 +29,8 @@ function AppLayout() {
           />
 
           <Route
-            path="/greenhouse"
-            element={<Placeholder title="Greenhouse Map" />}
+            path="/camera"
+            element={<LiveCamera />}
           />
 
           <Route
@@ -65,12 +56,12 @@ function AppLayout() {
 
           <Route
             path="/history"
-            element={<Placeholder title="Growth & History" />}
+            element={<History />}
           />
 
           <Route
             path="/alerts"
-            element={<Placeholder title="Alerts & System" />}
+            element={<Dashboard ros={topic?.ros} alertsOnly />}
           />
 
         </Routes>
