@@ -24,10 +24,13 @@ const navItems = [
     icon: LayoutDashboard,
   },
   {
+    title: "Mission Control", path:"/pilot", icon:Route,
+  },
+  {
     title: "Webots Navigation", path:"/webots", icon:Route,
   },
   {
-    title: "Autonomous Mission", path:"/mission", icon:Route,
+    title: "2D Simulation", path:"/mission", icon:Route,
   },
   {
     title: "Live Camera",

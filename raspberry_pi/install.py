@@ -14,7 +14,7 @@ APP=Path("/opt/virabot-plants")
 DATA=Path("/var/lib/virabot-plants")
 USER="virabot-plants"
 MODULES=("dashboard","watch_plants")
-FILES=("webots_api.py","ros/navigation.py","bench_api.py","ros/controller.py","ros/mega_sim.py","ros/schema.sql","plant_id.py","watch_plants.py","live_frame.py","dashboard.py","vision_observation.py","ViraBot.html")
+FILES=("ros/autonomous.py","ros/mission_sim.py","webots_api.py","ros/navigation.py","bench_api.py","ros/controller.py","ros/mega_sim.py","ros/schema.sql","plant_id.py","watch_plants.py","live_frame.py","dashboard.py","vision_observation.py","ViraBot.html")
 
 def run(*args):
     subprocess.run(list(map(str,args)),check=True)
@@ -132,6 +132,7 @@ def main():
             raise SystemExit("Web installed. Check Docker and MegaPi device.")
         if shutil.which("fuser") and subprocess.run(["fuser",args.usb]).returncode==0:
             raise SystemExit("USB busy. No changes to the existing bridge.")
+        run("systemctl","enable","--now","docker.service")
         run("docker","build","-t","virabot-manual:local",ROOT/"ros")
         approvals=Path("/etc/virabot-approval")
         approvals.mkdir(exist_ok=True)

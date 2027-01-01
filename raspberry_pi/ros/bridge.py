@@ -83,13 +83,16 @@ def main():
 
         from station import Station
         import sqlite3, os
-        station=None
+        station=mission=None
         status=node.create_publisher(String,"/virabot/station/state",1)
         if os.getenv("VIRABOT_STATION")=="1":
             db=sqlite3.connect("file:/data/virabot.db?mode=rw",uri=True,timeout=.15)
             station=Station(db,lambda line:send([line]))
             def request(msg):
                 now=time.monotonic()
+                if mission and (mission.m.active or mission.m.locked):
+                    if json_op(msg.data)=="stop":mission.m.stop("Station stop")
+                    return
                 if gate.motion and json_op(msg.data)!="stop":
                     return
                 station.command(msg.data,now)
@@ -99,6 +102,9 @@ def main():
             node.create_timer(.3,lambda:status.publish(String(data=station.status(time.monotonic()))))
 
         def manual(msg):
+            if mission and (mission.m.active or mission.m.locked):
+                if msg.data in ("stop","arm_stop","pump_off"):mission.m.stop("Manual stop")
+                return
             if station and (station.cycle.active or station.cycle.fault):
                 if msg.data in ("stop","arm_stop","pump_off"):
                     station.cycle.stop("Manual stop")
@@ -120,6 +126,9 @@ def main():
                 clearance[0]=validate(json.loads(station.approval.read_text()))["stop"]
             except (OSError,ValueError,TypeError):
                 pass
+        if station:
+            from mission_port import MissionPort
+            mission=MissionPort(node,String,station,gate,ranges,send)
         buf = bytearray()
         def poll():
             buf.extend(usb.read(4096))
@@ -143,12 +152,14 @@ def main():
                     except ValueError:
                         pass
                 if station:
+                    if mission:mission.m.receive(line,now)
                     station.cycle.receive(line,now)
                 raw.publish(String(data=line))
                 for k,v in telemetry(line).items():
                     pubs[k].publish(Float32(data=v))
             if len(buf)>4096:
                 raise IOError('USB framing error')
+            if mission:mission.tick(time.monotonic())
             if station: station.cycle.tick(time.monotonic())
             send(gate.expire(time.monotonic()))
 

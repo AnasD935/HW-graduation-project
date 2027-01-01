@@ -8,7 +8,8 @@ last = 0
 
 def live():
     try:
-        return 0 <= time.time()-FRAME.stat().st_mtime < 3
+        stamp = FRAME.stat().st_mtime
+        return -.01 <= time.time()-stamp < 3
     except OSError:
         return False
 

@@ -1,3 +1,4 @@
+import Pilot from "./comps/Pilot.jsx";
 import Webots from "./comps/Webots.jsx";
 import {
   HashRouter,
@@ -23,6 +24,7 @@ function AppLayout() {
 
       <main className="app-main">
         <Routes>
+          <Route path="/pilot" element={<Pilot ros={topic?.ros} />} />
           <Route path="/webots" element={<Webots />} />
           <Route path="/calibration" element={<Calibration ros={topic?.ros} />} />
           <Route path="/mission" element={<Mission />} />

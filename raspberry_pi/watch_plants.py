@@ -1,5 +1,6 @@
 import time
 import json
+from pathlib import Path
 from vision_observation import observation
 import live_frame
 from concurrent.futures import ThreadPoolExecutor
@@ -13,19 +14,28 @@ class Monitor:
         self.count = 0
         self.done = None
         self.next_attempt = {}
+        self.home = 4
+        try:
+            self.home = json.loads(Path("/etc/virabot-approval/mission.json").read_text())["home"]
+        except (OSError,KeyError,TypeError,ValueError):
+            pass
 
     def step(self, frame, now, stamp):
         tag = pid.marker(frame)
         if tag != self.last:
             self.last, self.count, self.done = tag, 0, None
-        self.count += 1
         obs=observation(frame,tag) if tag is not None else None
+        self.count = self.count+1 if obs else 0
         if obs:
             obs.update(time=stamp,count=self.count,cx=frame.shape[1]/2)
+        # Publish a fresh camera heartbeat even while searching for a marker.
+        snap=live_frame.CACHE/"vision.tmp"
+        snap.write_text(json.dumps(dict(time=stamp,marker=obs,home=self.home)))
+        snap.replace(live_frame.CACHE/"vision.json")
         tmp=live_frame.CACHE/"tag.tmp"
         tmp.write_text(json.dumps(obs))
         tmp.replace(live_frame.CACHE/"tag.json")
-        if tag is None or self.count < 4 or self.done == tag:
+        if tag is None or tag==self.home or self.count < 4 or self.done == tag:
             return
         result = pid.lookup(self.db, tag)
         if result["status"] != "known":

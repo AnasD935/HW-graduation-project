@@ -1,0 +1,10 @@
+.pilot .halt{background:#af302b;margin-left:auto;font-weight:700}
+.pilot .checks,.pilot .pots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}
+.pilot .checks span,.pilot .pots div{border-radius:10px;padding:10px;background:#f1f6f4;font-size:14px}
+.pilot .checks .wait,.pilot [role=alert]{color:#942f16;background:#fff1df;padding:10px}
+.pilot label{display:block;margin:15px 0}
+.pilot .wbbar{margin:12px 0}
+.pilot .log{max-height:155px;overflow:auto}
+.pilot summary{cursor:pointer}
+.pilot a{color:#12624a}
+@media(max-width:540px){.pilot .halt{margin:0}}

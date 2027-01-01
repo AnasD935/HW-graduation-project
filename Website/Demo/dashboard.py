@@ -94,7 +94,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("Host","").split(":")[0] in ("127.0.0.1","localhost")
 
     def do_POST(self):
-        if self.path not in ("/api/calibration","/api/bench","/api/webots"):
+        if self.path not in ("/api/calibration","/api/bench","/api/webots","/api/mission-sim"):
             return self.send_error(404)
         if (not self.local_host() or self.headers.get("Origin")!="http://"+self.headers["Host"]
             or self.headers.get("X-ViraBot")!="dashboard"
@@ -105,7 +105,15 @@ class Handler(BaseHTTPRequestHandler):
             if not 0<size<=4096:
                 return self.send_error(413)
             payload=json.loads(self.rfile.read(size))
-            response=webots_api.command(payload) if self.path=="/api/webots" else bench_module().update(self.server.db,self.path,payload)
+            if self.path=="/api/mission-sim":
+                if not isinstance(payload,dict):raise ValueError("Expected scenario")
+                bench_module()
+                from ros.mission_sim import run
+                response=run(payload.get("case"))
+            elif self.path=="/api/webots":
+                response=webots_api.command(payload)
+            else:
+                response=bench_module().update(self.server.db,self.path,payload)
             data=json.dumps(response,allow_nan=False).encode()
             self.send_response(200)
         except (ValueError,TypeError) as e:
