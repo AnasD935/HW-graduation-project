@@ -4,6 +4,7 @@ import {
   Route,
 } from "react-router-dom";
 
+import Mission from "./mission/Mission.jsx";
 import Sidebar from "./comps/Sidebar.jsx";
 import Control from "./comps/Control.jsx";
 import Plants from "./comps/Plants.jsx";
@@ -29,6 +30,7 @@ function AppLayout() {
 
       <main className="app-main">
         <Routes>
+          <Route path="/mission" element={<Mission />} />
 
           <Route 
             path="/" 

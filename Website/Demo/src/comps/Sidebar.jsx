@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import viraBotLogo from "../assets/ViraBotLogo.png";
 
 import {
+  Route,
   LayoutDashboard,
   Map,
   Leaf,
@@ -20,6 +21,9 @@ const navItems = [
     title: "Dashboard",
     path: "/",
     icon: LayoutDashboard,
+  },
+  {
+    title: "Autonomous Mission", path:"/mission", icon:Route,
   },
   {
     title: "Greenhouse Map",
