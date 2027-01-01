@@ -3,6 +3,13 @@
 #include <AccelStepper.h>
 #include <Servo.h>
 #include <string.h>
+// Supervised station mode. NC switches to ground, open circuit stops motion.
+const bool STATION_ARM = false;
+const uint8_t LIMIT_TOP = 46, LIMIT_BOTTOM = 47;
+unsigned long vcSeq=0, vcPrevious=0, vcStart=0;
+long vcTarget=0;
+int vcAmount=0;
+bool vcDose=false;
 const bool PUMP_ENABLED = false; // HIGH enables D44, IN1 LOW and IN2 HIGH
 bool pumping = false;
 unsigned long pumpStart;
@@ -107,6 +114,9 @@ float getWaterPercent() {
 unsigned long lastSweep = 0;
 void sendTelemetry() {
   float water = millis()-lastSweep < 800 ? getWaterPercent() : -1;
+  analogRead(SOIL_PIN);
+  Serial.print(F("ADC ")); Serial.println(analogRead(SOIL_PIN));
+  Serial.print(F("CAP2 ")); Serial.print(STATION_ARM); Serial.print(' '); Serial.println(PUMP_ENABLED);
   Serial.print(F("ID VIRABOT_PI_1 ")); Serial.println(PUMP_ENABLED);
   float battery = readBatteryVoltage();
 
@@ -1115,7 +1125,64 @@ void sendStatus() {
 // EXECUTE COMMAND
 // ==================================================
 
+void vcDone(int n) {
+  Serial.print(F("DONE ")); Serial.print(vcSeq); Serial.print(' '); Serial.println(n);
+  vcSeq=0;
+}
+void vcStop() {
+  vcSeq=0;
+  pumpOff(); stopArm(); stopMotors();
+}
+void vcUpdate() {
+  if (STATION_ARM && (armMoving || (vcSeq && vcDose)) &&
+      (digitalRead(LIMIT_TOP)==HIGH || digitalRead(LIMIT_BOTTOM)==HIGH)) {
+    vcStop(); Serial.println(F("FAULT LIMIT")); return;
+  }
+  if (!vcSeq) return;
+  if (millis()-lastLink>=LINK_TIMEOUT_MS || millis()-vcStart>14500UL) {
+    vcStop(); Serial.println(F("FAULT TIMEOUT")); return;
+  }
+  if (vcDose) {
+    if (millis()-vcStart >= (unsigned long)vcAmount) {
+      pumpOff(); vcDone(vcAmount);
+    }
+  } else if (armStepper.currentPosition()==vcTarget) {
+    stopArm(); vcDone(vcAmount);
+  } else if (!armMoving) {
+    vcStop(); Serial.println(F("FAULT INTERRUPTED"));
+  }
+}
+bool stationCommand(const char* line) {
+  if (vcSeq || pumping || armMoving || scanning || leftMoving || rightMoving ||
+      strcmp(wheelCommand,"stop")) return false;
+  unsigned long seq; char op[7],extra; long n;
+  if (sscanf(line,"VC %lu %6s %ld %c",&seq,op,&n,&extra)!=3 ||
+      !seq || seq==vcPrevious || n<0 || n>3500) return false;
+  vcPrevious=seq;
+  if (!strcmp(op,"READ") && n==0) {
+    vcSeq=seq; analogRead(SOIL_PIN); vcDone(analogRead(SOIL_PIN)); return true;
+  }
+  vcDose=!strcmp(op,"PULSE");
+  if (vcDose) {
+    if (STATION_ARM && (digitalRead(LIMIT_TOP) || digitalRead(LIMIT_BOTTOM))) return false;
+    if (!PUMP_ENABLED || n<1 || n>500 || millis()-lastSweep>800 ||
+        getWaterPercent()<=10) return false;
+    pumping=true; pumpStart=millis(); digitalWrite(44,HIGH);
+  } else {
+    bool up=!strcmp(op,"UP");
+    if ((!up && strcmp(op,"DOWN")) || !STATION_ARM || n<1 ||
+        digitalRead(LIMIT_TOP) || digitalRead(LIMIT_BOTTOM)) return false;
+    vcTarget=armStepper.currentPosition()+(up?-n:n);
+    if (!moveArm(up?"up":"down")) return false;
+  }
+  vcSeq=seq; vcAmount=(int)n; vcStart=lastLink=millis();
+  return true;
+}
+
 bool executeCommand(const char* line) {
+  if (!strcmp(line,"X")) vcStop();
+  if (vcSeq && strcmp(line,"S")) { vcStop(); return false; }
+  if (!strncmp(line,"VC ",3)) return stationCommand(line);
 
   if (!strcmp(line,"X") || !strcmp(line,"P OFF")) pumpOff();
   if (!strcmp(line,"P OFF")) return true;
@@ -1454,6 +1521,9 @@ void checkWatchdog() {
 
 void setup() {
 
+  if (STATION_ARM) {
+    pinMode(LIMIT_TOP,INPUT_PULLUP); pinMode(LIMIT_BOTTOM,INPUT_PULLUP);
+  }
   Serial.begin(115200);
 
   initPump();
@@ -1564,7 +1634,8 @@ void setup() {
 // ==================================================
 
 void loop() {
-  if (pumping && millis()-pumpStart >= 500) pumpOff();
+  vcUpdate();
+  if (!vcSeq && pumping && millis()-pumpStart >= 500) pumpOff();
   updateBench();
 
   // Keep servo timing responsive.
@@ -1579,7 +1650,9 @@ void loop() {
 
     updateArmSpeed();
 
-    armStepper.runSpeed();
+    vcUpdate();
+    if (armMoving) armStepper.runSpeed();
+    vcUpdate();
   }
 
   updateServoMovement();
@@ -1607,7 +1680,9 @@ void loop() {
 
     updateArmSpeed();
 
-    armStepper.runSpeed();
+    vcUpdate();
+    if (armMoving) armStepper.runSpeed();
+    vcUpdate();
   }
 
   // Update scanning state machine.
@@ -1616,7 +1691,7 @@ void loop() {
 
   // Normal ultrasonic measurements.
 
-  updateSensors();
+  if (!pumping) updateSensors();
 
   // Send latest water and battery telemetry to ESP8266 every second.
   if (millis() - lastTelemetryTime >= TELEMETRY_INTERVAL_MS) {

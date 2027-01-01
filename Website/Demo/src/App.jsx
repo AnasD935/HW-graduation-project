@@ -5,6 +5,7 @@ import {
 } from "react-router-dom";
 
 import Mission from "./mission/Mission.jsx";
+import Calibration from "./comps/Calibration.jsx";
 import Sidebar from "./comps/Sidebar.jsx";
 import Control from "./comps/Control.jsx";
 import Plants from "./comps/Plants.jsx";
@@ -21,6 +22,7 @@ function AppLayout() {
 
       <main className="app-main">
         <Routes>
+          <Route path="/calibration" element={<Calibration ros={topic?.ros} />} />
           <Route path="/mission" element={<Mission />} />
 
           <Route 

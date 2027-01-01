@@ -1,4 +1,4 @@
-"""ROS 2 to ViraBot MegaPi. Only the dedicated manual topic can move hardware."""
+"""ROS 2 USB owner and supervised single-pot controller."""
 import math
 import sys
 import time
@@ -56,6 +56,14 @@ class Gate:
         return []
 
 
+def json_op(data):
+    import json
+    try:
+        return json.loads(data).get("op")
+    except (ValueError,AttributeError):
+        return None
+
+
 def main():
     import serial
     import rclpy
@@ -73,6 +81,45 @@ def main():
                 if usb.write(data) != len(data):
                     raise IOError('short USB write')
 
+        from station import Station
+        import sqlite3, os
+        station=None
+        status=node.create_publisher(String,"/virabot/station/state",1)
+        if os.getenv("VIRABOT_STATION")=="1":
+            db=sqlite3.connect("file:/data/virabot.db?mode=rw",uri=True,timeout=.15)
+            station=Station(db,lambda line:send([line]))
+            def request(msg):
+                now=time.monotonic()
+                if gate.motion and json_op(msg.data)!="stop":
+                    return
+                station.command(msg.data,now)
+                if station.cycle.active or station.cycle.fault:
+                    gate.motion=None
+            node.create_subscription(String,"/virabot/station/request",request,1)
+            node.create_timer(.3,lambda:status.publish(String(data=station.status(time.monotonic()))))
+
+        def manual(msg):
+            if station and (station.cycle.active or station.cycle.fault):
+                if msg.data in ("stop","arm_stop","pump_off"):
+                    station.cycle.stop("Manual stop")
+                return
+            if msg.data in ("forward","backward","strafe_left","strafe_right"):
+                side={"forward":0,"strafe_left":1,"strafe_right":2,"backward":3}[msg.data]
+                if time.monotonic()-ranges[0]>.75 or not ranges[1][side]>clearance[0]:
+                    send(["X"])
+                    raw.publish(String(data="ERR obstacle or stale range"))
+                    return
+            send(gate.command(msg.data,time.monotonic()))
+
+        ranges=[-100,[0]*4]
+        clearance=[25]
+        if station:
+            try:
+                import json
+                from controller import validate
+                clearance[0]=validate(json.loads(station.approval.read_text()))["stop"]
+            except (OSError,ValueError,TypeError):
+                pass
         buf = bytearray()
         def poll():
             buf.extend(usb.read(4096))
@@ -88,21 +135,33 @@ def main():
                         node.get_logger().info('MegaPi online')
                 else:
                     gate.observe(line,now)
+                if line.startswith("SENS "):
+                    try:
+                        values=list(map(float,line.split()[1:]))
+                        if len(values)==4 and all(math.isfinite(n) and n<=500 for n in values):
+                            ranges[:]=[now,values]
+                    except ValueError:
+                        pass
+                if station:
+                    station.cycle.receive(line,now)
                 raw.publish(String(data=line))
                 for k,v in telemetry(line).items():
                     pubs[k].publish(Float32(data=v))
             if len(buf)>4096:
                 raise IOError('USB framing error')
+            if station: station.cycle.tick(time.monotonic())
             send(gate.expire(time.monotonic()))
 
         node.create_timer(.02,poll)
         node.create_subscription(String,'/virabot/pi_cmd',
-            lambda msg: send(gate.command(msg.data,time.monotonic())),1)
+            manual,1)
         try:
             rclpy.spin(node)
         except KeyboardInterrupt:
             pass
         finally:
+            if station and station.cycle.active:
+                station.cycle.stop("Controller shutdown")
             if gate.seen > 0:
                 send(['X'])
             node.destroy_node()

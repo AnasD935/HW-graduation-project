@@ -1,0 +1,27 @@
+.cal{padding:clamp(12px,3vw,40px);max-width:1220px;margin:auto;color:#173d30}
+.cal h1{font-size:30px;letter-spacing:-1px;margin:0}
+.cal p{font-size:14px;line-height:1.6;color:#586e64;margin:10px 0 18px}
+.calRow,.cal h2,.cal label,.calData div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cal h2{font-size:18px;margin:0 0 15px}
+.cal h3{font-size:14px;margin:18px 0 6px}
+.calGrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.calCard{border:1px solid #d9e5dd;background:white;border-radius:16px;padding:20px;min-width:0;margin-bottom:16px}
+.calFlag,.calOutcome{background:#e7f5eb;color:#246341;padding:6px 10px;font-size:13px;border-radius:8px}
+.calOutcome{padding:15px;margin:18px 0;font-size:16px}
+.calOutcome.bad{background:#fff2df;color:#97491f}
+.calOutcome p{margin:4px 0 0}
+.cal fieldset{padding:9px 0 15px;margin:0 0 6px;border:0;border-top:1px solid #dbe6df}
+.cal legend{color:#307c51;padding-right:8px;font-size:14px;font-weight:bold}
+.cal label,.calData div{justify-content:space-between;font-size:14px;margin:5px 0}
+.calData div{padding:9px 0;border-bottom:1px solid #edf1ed}
+.cal input,.cal button,.cal select{padding:8px 11px;border:1px solid #cddfd2;border-radius:8px;background:white;color:#174734;font-size:14px}
+.cal input[type=number]{width:100px}
+.cal button{background:#236f49;color:white;cursor:pointer}
+.cal button:disabled{opacity:.45;cursor:default}
+.cal button.calPlain{background:white;color:#235641}
+.cal button.calStop{background:#9c322a}
+.cal pre{background:#143c32;color:#c2f2db;padding:14px;border-radius:10px;line-height:1.6;overflow:auto;max-height:225px}
+.cal [role=status]:not(:empty){color:#855318;padding:12px 0;overflow-wrap:anywhere}
+.cal .calCheck{justify-content:start;margin:15px 0}
+@media(max-width:1100px){.calGrid{grid-template-columns:100%}}
+@media(max-width:600px){body:has(.cal) #root{width:100%}.calCard{padding:12px}}

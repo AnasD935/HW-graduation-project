@@ -1,4 +1,6 @@
 import time
+import json
+from vision_observation import observation
 import live_frame
 from concurrent.futures import ThreadPoolExecutor
 import plant_id as pid
@@ -12,11 +14,17 @@ class Monitor:
         self.done = None
         self.next_attempt = {}
 
-    def step(self, frame, now):
+    def step(self, frame, now, stamp):
         tag = pid.marker(frame)
         if tag != self.last:
             self.last, self.count, self.done = tag, 0, None
         self.count += 1
+        obs=observation(frame,tag) if tag is not None else None
+        if obs:
+            obs.update(time=stamp,count=self.count,cx=frame.shape[1]/2)
+        tmp=live_frame.CACHE/"tag.tmp"
+        tmp.write_text(json.dumps(obs))
+        tmp.replace(live_frame.CACHE/"tag.json")
         if tag is None or self.count < 4 or self.done == tag:
             return
         result = pid.lookup(self.db, tag)
@@ -35,10 +43,10 @@ def main():
     from picamera2 import Picamera2
     from threading import local
     worker=local()
-    def process(frame):
+    def process(frame,stamp):
         if not hasattr(worker,"monitor"):
             worker.monitor=Monitor(pid.connect())
-        return worker.monitor.step(frame,time.monotonic())
+        return worker.monitor.step(frame,time.monotonic(),stamp)
     jobs=ThreadPoolExecutor(max_workers=1)
     job=None
     camera = Picamera2()
@@ -55,7 +63,7 @@ def main():
                     result=job.result()
                     if result:
                         print(result["status"],result.get("aruco_id"),flush=True)
-                job=jobs.submit(process,frame.copy())
+                job=jobs.submit(process,frame.copy(),time.time())
             time.sleep(.20)
     finally:
         camera.close()

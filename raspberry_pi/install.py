@@ -14,7 +14,7 @@ APP=Path("/opt/virabot-plants")
 DATA=Path("/var/lib/virabot-plants")
 USER="virabot-plants"
 MODULES=("dashboard","watch_plants")
-FILES=("plant_id.py","watch_plants.py","live_frame.py","dashboard.py","vision_observation.py","ViraBot.html")
+FILES=("bench_api.py","ros/controller.py","ros/mega_sim.py","ros/schema.sql","plant_id.py","watch_plants.py","live_frame.py","dashboard.py","vision_observation.py","ViraBot.html")
 
 def run(*args):
     subprocess.run(list(map(str,args)),check=True)
@@ -106,6 +106,7 @@ def main():
             raise SystemExit("Unexpected database link")
     else:
         link.symlink_to(target)
+    (APP/"ros").mkdir(exist_ok=True)
     for name in FILES:
         run("install","-m","644",ROOT/name,APP/name)
     env=Path("/etc/virabot-plants.env")
@@ -131,8 +132,13 @@ def main():
         if shutil.which("fuser") and subprocess.run(["fuser",args.usb]).returncode==0:
             raise SystemExit("USB busy. No changes to the existing bridge.")
         run("docker","build","-t","virabot-manual:local",ROOT/"ros")
+        approvals=Path("/etc/virabot-approval")
+        approvals.mkdir(exist_ok=True)
         run("docker","run","-d","--name","virabot-manual","--restart","unless-stopped",
-            "--device="+args.usb+":/dev/mega","-p","127.0.0.1:9090:9090","virabot-manual:local")
+            "--env","VIRABOT_STATION=1","--user",str(pwd.getpwnam(USER).pw_uid)+":"+str(pwd.getpwnam(USER).pw_gid),
+            "--group-add",str(Path(args.usb).stat().st_gid),"-e","ROS_HOME=/tmp/ros","-e","HOME=/tmp",
+            "-v",str(DATA)+":/data","-v","/run/virabot-plants:/runtime:ro",
+            "-v","/etc/virabot-approval:/approval:ro","--device="+args.usb+":/dev/mega","-p","127.0.0.1:9090:9090","virabot-manual:local")
 
 if __name__=="__main__":
     main()

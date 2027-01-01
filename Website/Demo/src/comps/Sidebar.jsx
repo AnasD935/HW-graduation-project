@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import viraBotLogo from "../assets/ViraBotLogo.png";
 
 import {
+  SlidersHorizontal,
   Route,
   LayoutDashboard,
   Camera,
@@ -34,6 +35,9 @@ const navItems = [
     title: "Plants & Care",
     path: "/plants",
     icon: Leaf,
+  },
+  {
+    title: "Calibration", path:"/calibration", icon:SlidersHorizontal,
   },
   {
     title: "Robot Control",

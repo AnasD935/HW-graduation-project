@@ -1,4 +1,4 @@
-"""Local read-only ViraBot dashboard."""
+"""Read-only plant data, local calibration drafts and isolated bench runs."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os, mimetypes, json, sqlite3, sys, threading, webbrowser
 from pathlib import Path
@@ -82,17 +82,60 @@ def records(path, route, args):
         db.close()
 
 
+def bench_module():
+    if not (ROOT/"bench_api.py").exists():
+        sys.path.insert(0,str(ROOT.parents[1]/"raspberry_pi"))
+    import bench_api
+    return bench_api
+
+
 class Handler(BaseHTTPRequestHandler):
+    def local_host(self):
+        return self.headers.get("Host","").split(":")[0] in ("127.0.0.1","localhost")
+
+    def do_POST(self):
+        if self.path not in ("/api/calibration","/api/bench"):
+            return self.send_error(404)
+        if (not self.local_host() or self.headers.get("Origin")!="http://"+self.headers["Host"]
+            or self.headers.get("X-ViraBot")!="dashboard"
+            or self.headers.get_content_type()!="application/json"):
+            return self.send_error(403)
+        try:
+            size=int(self.headers.get("Content-Length","0"))
+            if not 0<size<=4096:
+                return self.send_error(413)
+            payload=json.loads(self.rfile.read(size))
+            response=bench_module().update(self.server.db,self.path,payload)
+            data=json.dumps(response,allow_nan=False).encode()
+            self.send_response(200)
+        except (ValueError,TypeError) as e:
+            data=json.dumps({"error":str(e)}).encode()
+            self.send_response(400)
+        except OSError:
+            return self.send_error(503)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Length",str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
     def log_message(self,*args):
         pass
 
     def do_GET(self):
-        if self.headers.get("Host") != "%s:%d"%self.server.server_address:
+        if not self.local_host():
             return self.send_error(403)
         route = self.path.split("?")[0]
         if self.headers.get("Sec-Fetch-Site")=="cross-site" and route.startswith("/api/"):
             return self.send_error(403)
-        if route == "/api/frame.jpg":
+        if route=="/api/calibration":
+            try:
+                data=json.dumps(bench_module().calibration(self.server.db)).encode()
+            except (ValueError,OSError):
+                return self.send_error(503)
+            mime="application/json"
+        elif route == "/api/frame.jpg":
             data=live_frame.read()
             if not data:
                 return self.send_error(503)
