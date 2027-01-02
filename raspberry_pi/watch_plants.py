@@ -51,6 +51,8 @@ class Monitor:
 
 def main():
     from picamera2 import Picamera2
+    import cv2
+    cv2.setNumThreads(2)
     from threading import local
     worker=local()
     def process(frame,stamp):

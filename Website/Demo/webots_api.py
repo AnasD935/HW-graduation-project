@@ -6,7 +6,7 @@ HERE=Path(__file__).resolve().parent
 ROOT=next((p for p in (HERE,HERE/'raspberry_pi',HERE.parent/'raspberry_pi',HERE.parents[1]/'raspberry_pi') if (p/'webots/runs').is_dir()),HERE)
 W=ROOT/'webots'
 LIVE=W/'results'
-CASES=('normal','dynamic','heights','blocked','missing','pump')
+CASES=('normal','dynamic','heights','blocked','missing','pump','slip','drift')
 lock=threading.Lock()
 proc=None
 current=None
@@ -33,7 +33,7 @@ def command(body):
         if case not in CASES or body.get('action')!='start' or active() or not exe:
             raise ValueError('Simulation unavailable or already running')
         LIVE.mkdir(exist_ok=True)
-        for name in ['report.json','stop','pot-1.jpg','pot-2.jpg','pot-3.jpg']:
+        for name in ['report.json','stop','pot-1.jpg','pot-2.jpg','pot-3.jpg','pot-4.jpg']:
             (LIVE/name).unlink(missing_ok=True)
         env=dict(os.environ,WEBOTS_HOME=str(exe.parents[3]),VIRABOT_CASE=case,VIRABOT_OUT=str(LIVE),
                  PATH=os.pathsep.join([str(Path(sys.executable).parent),str(exe.parent),os.environ['PATH']]))
@@ -50,7 +50,7 @@ def read(case):
         data=json.loads(path.read_bytes()) if path.exists() else {}
         data.update(active=active(),available=bool(binary()),frames={})
         if data.get('status') in ('Complete','Stopped'):
-            for tag in (1,2,3):
+            for tag in (1,2,3,4):
                 jpg=folder/f'pot-{tag}.jpg'
                 if jpg.exists():data['frames'][tag]=base64.b64encode(jpg.read_bytes()).decode()
         return data

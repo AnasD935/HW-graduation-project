@@ -2,11 +2,18 @@
 import json, time, sqlite3
 from autonomous import Mission,config
 from controller import geometry
+from journal import Journal
 
 class MissionPort:
     def __init__(self,node,String,station,gate,ranges,send):
         self.s,self.g,self.r=station,gate,ranges
         self.m=Mission(station.cycle,lambda line:send([line]))
+        self.log=Journal(station.root)
+        if self.log.recovery:
+            self.m.locked=True
+            self.m.phase='Interrupted'
+            self.m.reason='Inspect interrupted run #'+str(self.log.recovery['id'])
+            self.m.results=self.log.recovery['results']
         self.cfg=None
         self.last=-1
         self.obs=None
@@ -54,6 +61,12 @@ class MissionPort:
                 "SELECT count(*) FROM pot_identity i JOIN watering_profiles p ON i.plant_id=p.plant_id WHERE i.aruco_id=?",
                 (i,)).fetchone()[0]==1 for i in (1,2,3))
 
+    def checkpoint(self):
+        try:
+            self.log.save(self.m,self.r[1])
+        except (sqlite3.Error,ValueError):
+            self.m.stop('Mission log unavailable')
+
     def command(self,msg):
         try:
             req=json.loads(msg.data)
@@ -63,6 +76,7 @@ class MissionPort:
                 self.refresh(now)
                 self.s.cycle.aligned=self.s.aligned
             self.m.request(req,now,self.checks,self.cfg)
+            self.checkpoint()
             if self.m.locked:self.g.motion=None
         except (ValueError,TypeError,KeyError,sqlite3.Error):
             if self.m.active:self.m.stop('Invalid request')
@@ -74,11 +88,13 @@ class MissionPort:
                 self.refresh(t)
                 self.last=t
             self.m.tick(t,self.checks,self.r[1],self.obs)
+            self.checkpoint()
         except (ValueError,TypeError,KeyError,sqlite3.Error) as e:
             self.m.stop(str(e)[:90])
 
     def report(self):
         if not self.m.active:self.refresh(time.monotonic())
         state=self.m.state(self.checks)
-        state.update(ranges=self.r[1],marker=self.obs)
+        self.checkpoint()
+        state.update(history=[] if self.m.active else self.log.history(),ranges=self.r[1],marker=self.obs)
         self.publish.publish(self.String(data=json.dumps(state,allow_nan=False)))

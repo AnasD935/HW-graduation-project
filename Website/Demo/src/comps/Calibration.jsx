@@ -1,3 +1,4 @@
+import {Wizard} from "./FieldKit.jsx"
 import {useEffect,useState,useRef} from "react"
 import {Topic} from "roslib"
 import {SlidersHorizontal, Cpu, Plug, ShieldCheck} from "lucide-react"
@@ -92,6 +93,7 @@ export default function Calibration({ros}){
  return <div className="cal">
   <div className="calRow"><h1>Calibration</h1><b className="calFlag">{dirty?"Draft":"Saved locally"}</b></div>
   <p><ShieldCheck size={16}/> Sample values are for bench tests. Saving a draft cannot enable the motors or pump.</p>
+  <Wizard config={config} apply={v=>{set(v);show(null);say("Review and save draft below")}}/>
   <form onSubmit={e=>run(e,false)}>
   <div className="calGrid">
    <section className="calCard"><h2><SlidersHorizontal size={18}/> Parameters</h2>

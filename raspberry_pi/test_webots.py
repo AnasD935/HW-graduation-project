@@ -9,11 +9,12 @@ class Navigation(unittest.TestCase):
         self.assertTrue(route and all(segment(a,b,boxes) for a,b in zip(route,route[1:])))
         self.assertIsNone(plan((0,-1),(0,0),boxes))
     def test_reports(self):
-        for case in ('normal','dynamic','heights','blocked','pump','missing'):
+        for case in ('normal','dynamic','heights','slip','blocked','pump','missing','drift'):
             with self.subTest(case=case):
                 d=json.loads((W/case/'report.json').read_bytes())
                 self.assertEqual(d['case'],case)
-                if case in ('blocked','pump','missing'):
+                self.assertEqual(d['controller'],'ros.autonomous.Mission')
+                if case in ('blocked','pump','missing','drift'):
                     self.assertEqual((d['status'],d['total_ml']),('Stopped',0))
                     continue
                 self.assertGreater(d['minimum_gap'],0)

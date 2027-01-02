@@ -34,6 +34,14 @@ class TestMission(unittest.TestCase):
                     self.assertEqual(d['water'],0)
                     self.assertEqual(d['phase'],'Idle' if case=='Empty tank' else 'Stopped')
 
+    def test_serial_fragments(self):
+        from serial_lab import VirtualWire
+        wire=VirtualWire()
+        wire.feed(b'W right\r\nX\nVC 321 RE')
+        wire.feed(b'AD 0\n')
+        self.assertEqual(wire.seen,['W right','X','VC 321 READ 0'])
+        self.assertIn(b'DONE 321 700',wire.tick(.1))
+
     def test_ros_port(self):
         folder=tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -47,6 +55,7 @@ class TestMission(unittest.TestCase):
         g=Gate()
         t=time.monotonic()
         port=MissionPort(node,SimpleNamespace,s,g,[t,[100]*4],wire.extend)
+        self.addCleanup(port.log.db.close)
         node.timer()
         self.assertEqual(node.state,'/virabot/mission/state')
         self.assertEqual(node.subscribe,'/virabot/mission/request')
@@ -67,6 +76,12 @@ class TestMission(unittest.TestCase):
         start()
         port.tick(time.monotonic())
         self.assertEqual(wire[-1],'W right')
+        reboot=MissionPort(Node(),SimpleNamespace,s,g,[t,[100]*4],wire.extend)
+        self.assertTrue(reboot.m.locked)
+        self.assertFalse(reboot.m.active)
+        self.assertEqual(reboot.m.phase,'Interrupted')
+        self.assertEqual(reboot.log.history()[0]['target'],2)
+        reboot.log.db.close()
         node.request(op='stop')
         self.assertEqual(wire[-1],'X')
         self.assertTrue(port.m.locked)

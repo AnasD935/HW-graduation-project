@@ -72,32 +72,3 @@ class Navigator:
             if all(self.w.drive(point,"Transit") for point in path):return
             self.w.mark("Replan")
         raise RuntimeError("Unstable route")
-
-    def run(self):
-        if set(self.w.pots)!={1,2,3}:raise RuntimeError("Expected three unique IDs")
-        for tag in (2,1,3):
-            if tag in self.visited:raise RuntimeError("Duplicate pot")
-            w=self.w
-            w.tag=tag
-            forward=FACING[tag]
-            stage=offset(w.pots[tag],forward,-.8)
-            self.transit(stage)
-            w.face(forward)
-            side,soil,depth=w.scan(tag)
-            if not (.18<=soil<=.47 and abs(side)<.08 and .37<depth<.53):
-                raise RuntimeError("Target outside docking envelope")
-            # Camera is 230 mm ahead of robot centre; marker plane is 128 mm from pot centre.
-            dock=offset(stage,forward,depth+.230+.128-.451,side)
-            w.height(.51)
-            if not w.drive(dock,"Dock"):raise RuntimeError("Dock obstructed")
-            w.verify(tag,soil)
-            w.height(soil+.010)
-            w.service(tag,soil)
-            self.visited.add(tag)
-            w.height(.51)
-            if not w.drive(stage,"Retreat"):raise RuntimeError("Retreat obstructed")
-        self.w.tag=0
-        self.transit(HOME)
-        self.w.face((0,1))
-        self.w.mark("Complete")
-

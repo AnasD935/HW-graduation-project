@@ -14,7 +14,7 @@ APP=Path("/opt/virabot-plants")
 DATA=Path("/var/lib/virabot-plants")
 USER="virabot-plants"
 MODULES=("dashboard","watch_plants")
-FILES=("ros/autonomous.py","ros/mission_sim.py","webots_api.py","ros/navigation.py","bench_api.py","ros/controller.py","ros/mega_sim.py","ros/schema.sql","plant_id.py","watch_plants.py","live_frame.py","dashboard.py","vision_observation.py","ViraBot.html")
+FILES=("ros/journal.py","ros/autonomous.py","ros/mission_sim.py","webots_api.py","ros/navigation.py","bench_api.py","ros/controller.py","ros/mega_sim.py","ros/schema.sql","plant_id.py","watch_plants.py","live_frame.py","dashboard.py","vision_observation.py","ViraBot.html")
 
 def run(*args):
     subprocess.run(list(map(str,args)),check=True)
@@ -44,6 +44,8 @@ After=local-fs.target
 [Service]
 User={USER}
 WorkingDirectory={APP}
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=2
 Environment=VIRABOT_RUNTIME=/run/virabot-plants
 RuntimeDirectory=virabot-plants
 RuntimeDirectoryMode=0700

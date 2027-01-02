@@ -1,7 +1,7 @@
 import {useState,useEffect} from "react";
 import "./Webots.css";
 
-const cases={normal:"Three pots",dynamic:"Unexpected obstacle",heights:"Changed heights",blocked:"Blocked route",missing:"Missing marker",pump:"Pump failure"};
+const cases={normal:"Three pots",dynamic:"Unexpected obstacle",heights:"Changed heights",blocked:"Blocked route",missing:"Missing marker",pump:"Pump failure",slip:"Wheel slip + camera noise",drift:"Docking drift"};
 const X=x=>230+100*x, Y=y=>240-100*y;
 const offline=window.webotsRuns;
 
@@ -70,8 +70,8 @@ export default function Webots(){
  <div><strong>Pot {id} · {r?.outcome||"No result"}</strong>
  <p>Soil {Math.round(h*1000)} mm · Estimate {r?.soil_mm??"—"} mm</p>
  <b>{r?r.moisture+"% moisture · "+r.ml+" mL":"—"}</b></div></article>})}
- <article><strong>Route events</strong>
+ {d.frames?.[4]&&<article className="wbpot"><img src={"data:image/jpeg;base64,"+d.frames[4]} alt="Home marker"/><strong>Home · #4</strong></article>}<article><strong>Route events</strong>
  {d.events?.filter(e=>["Plan","New obstacle","Replan","Serviced","Complete"].includes(e.phase)).map((e,j)=><p key={j}>{e.t}s · {e.phase} {e.distance!=null?e.distance+" m":""} · {e.tag?"#"+e.tag:"Home"}</p>)}</article></div></div>
- <p>Kinematic motion · Webots camera · Simulated Mega · Temporary database. No hardware commands.</p>
+ <p>Pi Mission · A* transit · ArUco scan + projected pose · Simulated Mega · Temporary database. No hardware commands.</p>
  </section>
 }

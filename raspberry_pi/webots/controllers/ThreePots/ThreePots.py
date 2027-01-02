@@ -66,7 +66,7 @@ class World:
 
     def step(self):
         self.count+=1
-        if self.count>18000:raise RuntimeError("Time budget")
+        if self.count>30000:raise RuntimeError("Time budget")
         if self.count%8==0 and (out/'stop').exists():raise RuntimeError('Stopped by operator')
         self.pos.setSFVec3f([*self.xy,0])
         self.rot.setSFRotation([0,0,1,self.heading])
@@ -140,32 +140,90 @@ class World:
             raise RuntimeError("Probe outside soil envelope")
         self.mark("Aligned",error_mm=round(1000*abs(soil-self.soil[tag]),1))
 
-    def service(self,tag,soil):
-        mega=Mega("Pump fault" if mode=="pump" else "Dry",raw={1:700,2:450,3:630}[tag])
-        cycle=Cycle(self.db,mega.send)
+
+def pilot(w):
+    """Mission owns sequencing and every final approach. A* is a Webots transit aid."""
+    from ros.autonomous import Mission
+    from ros.navigation import FACING
+    report.update(controller='ros.autonomous.Mission',feedback='ArUco scan + projected Webots pose',commands=0)
+    nav=Navigator(w)
+    mega=Mega('Pump fault' if mode=='pump' else 'Dry')
+    def send(line):
+        if not line.startswith('W '):return mega.send(line)
+        cmd=line[2:]
+        report['commands']+=1
+        if w.z<.50 or mega.position:raise RuntimeError('Travel interlock')
+        step=.01*(.82 if mode=='slip' else 1)
+        dx,dy={'forward':(step,0),'backward':(-step,0),
+               'strafe_left':(0,-step),'strafe_right':(0,step)}[cmd]
+        dest=offset(w.xy,w.fwd,dx,dy)
+        if not segment(w.xy,dest,w.boxes()):raise RuntimeError('Path interlock')
+        w.xy=dest
+    cycle=Cycle(w.db,send)
+    m=Mission(cycle,send)
+    cfg=dict(commissioned=True,calibration=dict(DEFAULT,reach=93,steps=4,stroke=25),
+             dropSteps=[round((.5-w.soil[i])*4000) for i in (1,2,3)],home=4,homeRange=450)
+    checks={'Webots':True}
+    m.request(dict(op='start',nonce=m.nonce,owner='Webots',confirmed=True),r.getTime(),checks,cfg)
+    prior=None
+    while m.active:
+        tag=m.target
+        if prior!=tag:
+            prior=tag
+            w.tag=tag
+            if tag==4:
+                nav.transit(HOME)
+                w.face((0,-1))
+                stage=HOME
+                w.cam.enable(32)
+                for _ in range(5):w.step()
+                image=np.frombuffer(w.cam.getImage(),np.uint8).reshape(360,480,4)[:,:,:3].copy()
+                home=observation(image,4)
+                w.cam.disable()
+                if not home:raise RuntimeError("Home marker missing")
+                cv2.imwrite(str(out/'pot-4.jpg'),image)
+                side,_,depth=estimate(home['u'],home['v'],home['width'],w.z,240/math.tan(w.cam.getFov()/2))
+                w.mark('ArUco',range=round(depth,4),offset=round(side,4))
+            else:
+                stage=offset(w.pots[tag],FACING[tag],-.8)
+                nav.transit(stage)
+                w.face(FACING[tag])
+                side,soil,depth=w.scan(tag)
+                w.height(.51)
+                if abs(soil-w.soil[tag])>.009:raise RuntimeError('Bad height')
+                mega.raw={1:700,2:450,3:630}[tag]
+            w.mark('Search')
         t=r.getTime()
-        for line in mega.tick(t):cycle.receive(line,t)
-        cycle.start(tag,dict(DEFAULT,stroke=25,steps=40),t)
-        anchor=self.z
-        while cycle.active:
-            t=r.getTime()
-            cycle.keep=t
-            for line in mega.tick(t):cycle.receive(line,t)
-            cycle.tick(t)
-            if self.phase!=cycle.phase:self.mark(cycle.phase)
-            steps=mega.position
-            if mega.op in ('DOWN','UP'):
-                # Stepper acceleration model used by the bench Mega.
-                elapsed=max(0,(2*mega.amount/50)**.5-(mega.due-t))
-                steps+=min(mega.amount,25*elapsed**2)*(1 if mega.op=='DOWN' else -1)
-            self.z=anchor-steps/40000
-            if mega.op in ('READ','PULSE') and not .004<self.soil[tag]-self.z<.026:
-                cycle.stop('Depth check')
-            self.step()
-        if cycle.fault or mega.position!=0:raise RuntimeError(cycle.note or 'Probe not returned')
-        row=self.db.execute("SELECT outcome,water_delivered_ml FROM watering_logs WHERE aruco_id=?",(tag,)).fetchone()
-        report['results'].append(dict(id=tag,soil_mm=round(soil*1000),moisture=cycle.pct,ml=row[1],outcome=row[0]))
-        self.mark("Serviced")
+        m.keep=t
+        for line in mega.tick(t):
+            m.receive(line,t)
+            cycle.receive(line,t)
+        dx,dy=w.xy[0]-stage[0],w.xy[1]-stage[1]
+        a,b=w.fwd
+        noise=1.2*math.sin(t*7) if mode=='slip' and tag!=4 else 0
+        obs=dict(id=tag,stable=True,shift_mm=1000*(side-dx*b+dy*a)+noise,
+                 range_mm=1000*(depth-dx*a-dy*b)+noise)
+        if mode=='drift' and m.phase=='Verify':obs['shift_mm']+=20
+        m.tick(t,checks,[100]*4,obs)
+        cycle.tick(t)
+        phase=cycle.phase if cycle.active else m.phase
+        if phase!=w.phase:
+            w.mark(phase)
+            if phase=='Lower':w.verify(tag,soil)
+            if phase=='Raise':
+                row=w.db.execute("SELECT outcome,water_delivered_ml FROM watering_logs WHERE aruco_id=?",(tag,)).fetchone()
+                report['results'].append(dict(id=tag,soil_mm=round(soil*1000),moisture=cycle.pct,ml=row[1],outcome=row[0]))
+                w.mark('Serviced')
+                w.phase='Raise'
+        steps=mega.position
+        if mega.op in ('DOWN','UP'):
+            elapsed=max(0,(2*mega.amount/50)**.5-(mega.due-t))
+            steps+=min(mega.amount,25*elapsed**2)*(1 if mega.op=='DOWN' else -1)
+        w.z=.51-steps/4000
+        if mega.op in ('READ','PULSE') and not .004<w.soil[tag]-w.z<.026:
+            raise RuntimeError('Depth interlock')
+        w.step()
+    if m.phase!='Complete':raise RuntimeError(m.reason)
 
 try:
     import cv2,numpy as np
@@ -174,8 +232,7 @@ try:
     from ros.mega_sim import Mega,fixture
     from vision_observation import observation
     world=World()
-    nav=Navigator(world)
-    nav.run()
+    pilot(world)
     world.step()
     report['status']='Complete'
 except Exception as exc:

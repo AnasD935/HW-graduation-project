@@ -57,3 +57,8 @@ w+=''' Camera { name "Plant camera" translation -0.07 0.23 0.065 rotation 0 0 1 
 
 
 
+
+img[40:240,40:240]=(ar.generateImageMarker if hasattr(ar,"generateImageMarker") else ar.drawMarker)(dictionary,4,200)
+cv2.imwrite(str(root/'tag4.png'),img)
+with (root/'ThreePots.wbt').open('a') as f:
+    f.write('\nDEF HOME_TAG Pose { translation -0.02 -1.981 0.575 rotation 0 0 1 3.14159265 children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "tag4.png" ] filtering 0 } metalness 0 roughness 1 } geometry Box { size 0.126 0.002 0.126 } } ] }\n')

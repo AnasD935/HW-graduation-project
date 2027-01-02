@@ -1,3 +1,4 @@
+import {Replay} from "./FieldKit.jsx"
 import {useEffect,useRef,useState} from "react"
 import {Topic} from "roslib"
 import "./Webots.css"
@@ -79,8 +80,10 @@ export default function Pilot({ros}){
  <label><input type="checkbox" disabled={!ready} checked={confirmed} onChange={e=>confirm(e.target.checked)}/> I verified the raised reference position, clear route and physical stop.</label>
  <button disabled={!ready||!confirmed} onClick={()=>{confirm(false);link.current?.("start")}}>Start Autonomous Mission</button>
  <p>Stay on this page. Leaving or losing the heartbeat stops the run. The software stop requires a working connection.</p></article>
+ <Replay runs={state?.history}/>
  <article><small>ISOLATED SIMULATION · NO USB</small><h2>Test the mission controller</h2>
  <div className="wbbar"><select aria-label="Mission scenario" value={scenario} onChange={e=>{select(e.target.value);result(null)}}>{cases.map(x=><option key={x}>{x}</option>)}</select>
  <button onClick={test}>Run simulation</button><a href="#/webots">Webots map</a></div>
- {error&&<p role="alert">{error}</p>}<Report data={sim}/></article></section>
+ {error&&<p role="alert">{error}</p>}<Report data={sim}/></article>
+ {sim&&<Replay key={sim.scenario} runs={[{...sim,id:sim.scenario,status:sim.phase}]}/>}</section>
 }
